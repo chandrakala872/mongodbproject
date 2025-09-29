@@ -70,7 +70,7 @@ const AnalysisPage = () => {
 
   return (
     <div className="analysis-container">
-      <h1 className="analysis-heading">SourceDatabase Migration Analysis</h1>
+      {/* <h1 className="analysis-heading">SourceDatabase Migration Analysis</h1> */}
       
       <div className="summary-row">
         <div className="summary-card database-card">

@@ -1,156 +1,484 @@
-
-import React, { useEffect, useState, useRef } from "react";
+// import React, { useEffect, useState } from "react";
+// import axios from "axios";
+// import "../Collection.css";
+// import GemfireProgress from "./GemfireProgress";
+ 
+// const COUCHBASE_API_BASE = "http://localhost:8080/api/geode/couchbase";
+ 
+// const GemfireMapping = ({ setMigrationData, onMigrationComplete }) => {
+//   const [region, setRegion] = useState("");
+//   const [buckets, setBuckets] = useState([]);
+//   const [selectedBucket, setSelectedBucket] = useState("");
+//   const [scopes, setScopes] = useState([]);
+//   const [selectedScope, setSelectedScope] = useState("");
+//   const [collections, setCollections] = useState([]);
+//   const [selectedCollection, setSelectedCollection] = useState("");
+ 
+//   const [isMigrating, setIsMigrating] = useState(false);
+//   const [showProgress, setShowProgress] = useState(false);
+//   const [migrationId, setMigrationId] = useState(null);
+//   const [migrationCompleted, setMigrationCompleted] = useState(false);
+ 
+//   // Update migration data whenever selections change
+//   useEffect(() => {
+//     if (region && selectedBucket && selectedScope && selectedCollection) {
+//       const migrationData = {
+//         region: region,
+//         bucket: selectedBucket,
+//         scope: selectedScope,
+//         collection: selectedCollection
+//       };
+//       setMigrationData(migrationData);
+//     }
+//   }, [region, selectedBucket, selectedScope, selectedCollection, setMigrationData]);
+ 
+//   // Fetch buckets on mount
+//   useEffect(() => {
+//     axios
+//       .get(`${COUCHBASE_API_BASE}/buckets`)
+//       .then((res) => setBuckets(res.data.buckets || []))
+//       .catch((err) => console.error("Failed to fetch Couchbase buckets:", err));
+//   }, []);
+ 
+//   // Fetch scopes whenever selected bucket changes
+//   useEffect(() => {
+//     if (!selectedBucket) {
+//       setScopes([]);
+//       setSelectedScope("");
+//       setCollections([]);
+//       setSelectedCollection("");
+//       return;
+//     }
+ 
+//     axios
+//       .get(`${COUCHBASE_API_BASE}/buckets/${selectedBucket}/scopes`)
+//       .then((res) => {
+//         setScopes(res.data.scopes || []);
+//         setSelectedScope("");
+//         setCollections([]);
+//         setSelectedCollection("");
+//       })
+//       .catch((err) => {
+//         console.error("Failed to fetch scopes:", err.response?.data || err.message);
+//         setScopes([]);
+//         setSelectedScope("");
+//         setCollections([]);
+//         setSelectedCollection("");
+//       });
+//   }, [selectedBucket]);
+ 
+//   // Fetch collections whenever selected scope changes
+//   useEffect(() => {
+//     if (!selectedBucket || !selectedScope) {
+//       setCollections([]);
+//       setSelectedCollection("");
+//       return;
+//     }
+ 
+//     axios
+//       .get(`${COUCHBASE_API_BASE}/buckets/${selectedBucket}/scopes/${selectedScope}/collections`)
+//       .then((res) => {
+//         setCollections(res.data.collections || []);
+//         setSelectedCollection("");
+//       })
+//       .catch((err) => {
+//         console.error("Failed to fetch collections:", err.response?.data || err.message);
+//         setCollections([]);
+//         setSelectedCollection("");
+//       });
+//   }, [selectedBucket, selectedScope]);
+ 
+//   const handleMigration = async () => {
+//     if (!region || !selectedBucket || !selectedScope || !selectedCollection) {
+//       alert("Please fill all required fields.");
+//       return;
+//     }
+ 
+//     setShowProgress(true);
+//     setIsMigrating(true);
+//     setMigrationCompleted(false);
+   
+//     const newMigrationId = `gemfire-${Date.now()}`;
+//     setMigrationId(newMigrationId);
+ 
+//     // Set migration data before starting migration
+//     const migrationData = {
+//       region: region,
+//       bucket: selectedBucket,
+//       scope: selectedScope,
+//       collection: selectedCollection
+//     };
+//     setMigrationData(migrationData);
+ 
+//     try {
+//       const migrationRequest = {
+//         regionName: region,
+//         bucketName: selectedBucket,
+//         scopeName: selectedScope,
+//         collectionName: selectedCollection,
+//       };
+ 
+//       console.log("Starting migration with ID:", newMigrationId);
+//       await axios.post(
+//         "http://localhost:8080/api/geode/transfer",
+//         migrationRequest,
+//         {
+//           headers: { "Content-Type": "application/json" },
+//           timeout: 30000
+//         }
+//       );
+ 
+//       console.log("Migration started successfully");
+ 
+//     } catch (error) {
+//       console.error("Migration failed:", error);
+//       const errorMessage = error.response?.data?.message || error.message || "Unknown error";
+     
+//       alert(`Migration failed: ${errorMessage}`);
+//       setIsMigrating(false);
+//       setShowProgress(false);
+//     }
+//   };
+ 
+//   const handleMigrationEnd = (status) => {
+//     console.log("Migration ended with status:", status);
+//     setIsMigrating(false);
+   
+//     if (status === "completed") {
+//       setMigrationCompleted(true);
+//       // Notify parent that migration is completed (but don't auto-advance)
+//       if (onMigrationComplete) {
+//         onMigrationComplete();
+//       }
+//     }
+//   };
+ 
+//   const resetMigration = () => {
+//     setShowProgress(false);
+//     setIsMigrating(false);
+//     setMigrationCompleted(false);
+//     setMigrationId(null);
+//   };
+ 
+//   const canStartMigration = () => {
+//     return !isMigrating && !migrationCompleted && region && selectedBucket && selectedScope && selectedCollection;
+//   };
+ 
+//   return (
+//     <div className="migration-container">
+//       <div className="database-panels">
+//         {/* Gemfire Source Panel */}
+//         <div className="database-panel mongo-panel">
+//           <div className="panel-header">
+//             <h2>Source: Gemfire</h2>
+//           </div>
+//           <div className="form-group">
+//             <label>Region *</label>
+//             <input
+//               type="text"
+//               placeholder="Enter Gemfire Region"
+//               value={region}
+//               onChange={(e) => setRegion(e.target.value)}
+//               disabled={isMigrating || migrationCompleted}
+//             />
+//           </div>
+//         </div>
+ 
+//         {/* Couchbase Target Panel */}
+//         <div className="database-panel couchbase-panel">
+//           <div className="panel-header">
+//             <h2>Target: Couchbase</h2>
+//           </div>
+ 
+//           <div className="form-group">
+//             <label>Bucket *</label>
+//             <select
+//               value={selectedBucket}
+//               onChange={(e) => setSelectedBucket(e.target.value)}
+//               disabled={isMigrating || migrationCompleted}
+//             >
+//               <option value="" disabled>
+//                 Select a bucket
+//               </option>
+//               {buckets.map((bucket) => (
+//                 <option key={bucket} value={bucket}>
+//                   {bucket}
+//                 </option>
+//               ))}
+//             </select>
+//           </div>
+ 
+//           <div className="form-group">
+//             <label>Scope *</label>
+//             <select
+//               value={selectedScope}
+//               onChange={(e) => setSelectedScope(e.target.value)}
+//               disabled={!selectedBucket || isMigrating || migrationCompleted}
+//             >
+//               <option value="" disabled>
+//                 Select a scope
+//               </option>
+//               {scopes.map((scope) => (
+//                 <option key={scope} value={scope}>
+//                   {scope}
+//                 </option>
+//               ))}
+//             </select>
+//           </div>
+ 
+//           <div className="form-group">
+//             <label>Collection *</label>
+//             <select
+//               value={selectedCollection}
+//               onChange={(e) => setSelectedCollection(e.target.value)}
+//               disabled={!selectedScope || isMigrating || migrationCompleted}
+//             >
+//               <option value="" disabled>
+//                 Select a collection
+//               </option>
+//               {collections.map((col) => (
+//                 <option key={col} value={col}>
+//                   {col}
+//                 </option>
+//               ))}
+//             </select>
+//           </div>
+//         </div>
+//       </div>
+ 
+//       {/* Migration Status */}
+//       {migrationCompleted && (
+//         <div className="migration-status success">
+//           <div className="status-content">
+//             {/* <span className="status-icon">✓</span> */}
+//             {/* <span className="status-message">
+//               Migration completed successfully! Click "Next" to proceed to CDC Monitoring.
+//             </span> */}
+//           </div>
+//         </div>
+//       )}
+ 
+//       {/* Migration Controls */}
+//       <div className="migration-controls">
+//         <button
+//           className={`migrate-button ${!canStartMigration() ? 'disabled' : ''}`}
+//           onClick={handleMigration}
+//           disabled={!canStartMigration()}
+//         >
+//           {isMigrating ? (
+//             <>
+//               <span className="spinner"></span>
+//               Migrating...
+//             </>
+//           ) : migrationCompleted ? (
+//             " Migrated"
+//           ) : (
+//             "Start Migration"
+//           )}
+//         </button>
+ 
+//         {/* Progress Component */}
+//         {showProgress && (
+//           <GemfireProgress
+//             migrationId={migrationId}
+//             regionName={region}
+//             onMigrationEnd={handleMigrationEnd}
+//             migrationStarted={isMigrating}
+//           />
+//         )}
+//       </div>
+//     </div>
+//   );
+// };
+ 
+// export default GemfireMapping;
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import "../Collection.css";
 import GemfireProgress from "./GemfireProgress";
  
 const COUCHBASE_API_BASE = "http://localhost:8080/api/geode/couchbase";
  
-const GemfireMapping = () => {
+const GemfireMapping = ({ setMigrationData, onMigrationComplete }) => {
   const [region, setRegion] = useState("");
- 
   const [buckets, setBuckets] = useState([]);
   const [selectedBucket, setSelectedBucket] = useState("");
   const [scopes, setScopes] = useState([]);
   const [selectedScope, setSelectedScope] = useState("");
+  const [collections, setCollections] = useState([]);
+  const [selectedCollection, setSelectedCollection] = useState("");
  
-  const [migrationResults, setMigrationResults] = useState([]);
   const [isMigrating, setIsMigrating] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [docsTransferred, setDocsTransferred] = useState(0);
-  const [timeTakenMs, setTimeTakenMs] = useState(0);
-  const migrationStartTimeRef = useRef(null);
- 
   const [showProgress, setShowProgress] = useState(false);
   const [migrationId, setMigrationId] = useState(null);
+  const [migrationCompleted, setMigrationCompleted] = useState(false);
  
-  // Fetch buckets
+  // Update migration data whenever selections change
+  useEffect(() => {
+    if (region && selectedBucket && selectedScope && selectedCollection) {
+      const migrationData = {
+        region,
+        bucket: selectedBucket,
+        scope: selectedScope,
+        collection: selectedCollection,
+      };
+      setMigrationData(migrationData);
+    }
+  }, [region, selectedBucket, selectedScope, selectedCollection, setMigrationData]);
+ 
+  // Fetch buckets on mount
   useEffect(() => {
     axios
       .get(`${COUCHBASE_API_BASE}/buckets`)
-      .then((res) => setBuckets(res.data || []))
+      .then((res) => setBuckets(res.data.buckets || []))
       .catch((err) => console.error("Failed to fetch Couchbase buckets:", err));
   }, []);
  
-  // Fetch scopes
+  // Fetch scopes whenever selected bucket changes
   useEffect(() => {
     if (!selectedBucket) {
       setScopes([]);
       setSelectedScope("");
+      setCollections([]);
+      setSelectedCollection("");
       return;
     }
+ 
     axios
       .get(`${COUCHBASE_API_BASE}/buckets/${selectedBucket}/scopes`)
       .then((res) => {
-        const scopeNames = Array.isArray(res.data)
-          ? res.data
-          : res.data && typeof res.data === "object"
-          ? Object.keys(res.data)
-          : [];
-        setScopes(scopeNames);
+        setScopes(res.data.scopes || []);
         setSelectedScope("");
+        setCollections([]);
+        setSelectedCollection("");
       })
       .catch((err) => {
         console.error("Failed to fetch scopes:", err.response?.data || err.message);
         setScopes([]);
         setSelectedScope("");
+        setCollections([]);
+        setSelectedCollection("");
       });
   }, [selectedBucket]);
  
-  const handleScopeChange = (scopeName) => {
-    setSelectedScope(scopeName);
-  };
- 
-  const handleMigration = async () => {
-    if (!region) {
-      setMigrationResults([{ success: false, message: "Please enter a Gemfire region." }]);
+  // Fetch collections whenever selected scope changes
+  useEffect(() => {
+    if (!selectedBucket || !selectedScope) {
+      setCollections([]);
+      setSelectedCollection("");
       return;
     }
  
-    // Start migration
-    setProgress(0);
-    setDocsTransferred(0);
-    setTimeTakenMs(0);
+    axios
+      .get(`${COUCHBASE_API_BASE}/buckets/${selectedBucket}/scopes/${selectedScope}/collections`)
+      .then((res) => {
+        setCollections(res.data.collections || []);
+        setSelectedCollection("");
+      })
+      .catch((err) => {
+        console.error("Failed to fetch collections:", err.response?.data || err.message);
+        setCollections([]);
+        setSelectedCollection("");
+      });
+  }, [selectedBucket, selectedScope]);
+ 
+  const handleMigration = async () => {
+    if (!region || !selectedBucket || !selectedScope || !selectedCollection) {
+      alert("Please fill all required fields.");
+      return;
+    }
+ 
     setShowProgress(true);
     setIsMigrating(true);
-    setMigrationResults([]);
-    migrationStartTimeRef.current = Date.now();
+    setMigrationCompleted(false);
  
     const newMigrationId = `gemfire-${Date.now()}`;
     setMigrationId(newMigrationId);
  
-    const results = [];
+    const migrationData = {
+      region,
+      bucket: selectedBucket,
+      scope: selectedScope,
+      collection: selectedCollection,
+    };
+    setMigrationData(migrationData);
  
     try {
       const migrationRequest = {
-        regionName: [region],
+        regionName: region,
         bucketName: selectedBucket,
         scopeName: selectedScope,
-        collectionName: "default_collection", // still required by backend
+        collectionName: selectedCollection,
       };
  
-      const res = await axios.post(
-        "http://localhost:8080/api/geode/migrate",
+      console.log("Starting migration with ID:", newMigrationId);
+      await axios.post(
+        "http://localhost:8080/api/geode/transfer",
         migrationRequest,
-        {
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
+        { headers: { "Content-Type": "application/json" }, timeout: 30000 }
       );
  
-      results.push({
-        success: true,
-        collection: "default_collection",
-        data: res.data,
-      });
+      console.log("Migration started successfully");
     } catch (error) {
-      results.push({
-        success: false,
-        collection: "default_collection",
-        error: error.response?.data?.message || error.message || "Migration failed.",
-      });
+      console.error("Migration failed:", error);
+      const errorMessage = error.response?.data?.message || error.message || "Unknown error";
+      alert(`Migration failed: ${errorMessage}`);
+      setIsMigrating(false);
+      setShowProgress(false);
     }
- 
-    const elapsed = Date.now() - migrationStartTimeRef.current;
-    setTimeTakenMs(elapsed);
-    setMigrationResults(results);
-    setIsMigrating(false);
   };
  
   const handleMigrationEnd = (status) => {
     console.log("Migration ended with status:", status);
+    setIsMigrating(false);
+ 
+    if (status === "completed") {
+      setMigrationCompleted(true);
+      if (onMigrationComplete) onMigrationComplete();
+    }
+  };
+ 
+  const resetMigration = () => {
+    setShowProgress(false);
+    setIsMigrating(false);
+    setMigrationCompleted(false);
+    setMigrationId(null);
+  };
+ 
+  const canStartMigration = () => {
+    return !isMigrating && !migrationCompleted && region && selectedBucket && selectedScope && selectedCollection;
   };
  
   return (
     <div className="migration-container">
       <div className="database-panels">
-        {/* Gemfire Source Panel */}
         <div className="database-panel mongo-panel">
           <div className="panel-header">
             <h2>Source: Gemfire</h2>
           </div>
           <div className="form-group">
-            <label>Region</label>
+            <label>Region *</label>
             <input
               type="text"
               placeholder="Enter Gemfire Region"
               value={region}
               onChange={(e) => setRegion(e.target.value)}
+              disabled={isMigrating || migrationCompleted}
             />
           </div>
         </div>
  
-        {/* Couchbase Target Panel */}
         <div className="database-panel couchbase-panel">
           <div className="panel-header">
             <h2>Target: Couchbase</h2>
           </div>
+ 
           <div className="form-group">
-            <label>Bucket</label>
+            <label>Bucket *</label>
             <select
               value={selectedBucket}
               onChange={(e) => setSelectedBucket(e.target.value)}
+              disabled={isMigrating || migrationCompleted}
             >
               <option value="" disabled>Select a bucket</option>
               {buckets.map((bucket) => (
@@ -160,11 +488,11 @@ const GemfireMapping = () => {
           </div>
  
           <div className="form-group">
-            <label>Scope</label>
+            <label>Scope *</label>
             <select
               value={selectedScope}
-              onChange={(e) => handleScopeChange(e.target.value)}
-              disabled={!selectedBucket}
+              onChange={(e) => setSelectedScope(e.target.value)}
+              disabled={!selectedBucket || isMigrating || migrationCompleted}
             >
               <option value="" disabled>Select a scope</option>
               {scopes.map((scope) => (
@@ -172,47 +500,50 @@ const GemfireMapping = () => {
               ))}
             </select>
           </div>
+ 
+          <div className="form-group">
+            <label>Collection *</label>
+            <select
+              value={selectedCollection}
+              onChange={(e) => setSelectedCollection(e.target.value)}
+              disabled={!selectedScope || isMigrating || migrationCompleted}
+            >
+              <option value="" disabled>Select a collection</option>
+              {collections.map((col) => (
+                <option key={col} value={col}>{col}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
  
-      {/* Migration Controls */}
       <div className="migration-controls">
         <button
-          className="migrate-button"
+          className={`migrate-button ${!canStartMigration() ? 'disabled' : ''}`}
           onClick={handleMigration}
-          disabled={isMigrating || !region || !selectedBucket || !selectedScope}
+          disabled={!canStartMigration()}
         >
-          {isMigrating ? "Migrating..." : "Start Migration"}
+          {isMigrating ? (
+            <>
+              <span className="spinner"></span>
+              Migrating...
+            </>
+          ) : migrationCompleted ? (
+            "Migrated"
+          ) : (
+            "Start Migration"
+          )}
         </button>
  
-        {/* Progress Component */}
+        {/* ✅ Auto-refresh by forcing remount using key */}
         {showProgress && (
           <GemfireProgress
-            showProgress={showProgress}
-            migrationStarted={isMigrating}
+            key={migrationId}
             migrationId={migrationId}
-            region={region}
-            bucket={selectedBucket}
-            scope={selectedScope}
-            collection={"default_collection"}
+            regionName={region}
             onMigrationEnd={handleMigrationEnd}
+            migrationStarted={isMigrating}
           />
-        )}
- 
-        {/* Migration Results */}
-        {migrationResults.length > 0 && (
-          <div className="migration-results">
-            <h3>Migration Results</h3>
-            <ul>
-              {migrationResults.map((res, idx) => (
-                <li key={idx} style={{ color: res.success ? "green" : "red" }}>
-                  {res.success
-                    ? `Migrated to collection "${res.collection}"`
-                    : `Failed: ${res.error || res.message}`}
-                </li>
-              ))}
-            </ul>
-          </div>
         )}
       </div>
     </div>
@@ -220,3 +551,5 @@ const GemfireMapping = () => {
 };
  
 export default GemfireMapping;
+ 
+ 

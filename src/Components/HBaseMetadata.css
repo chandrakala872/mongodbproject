@@ -24,7 +24,7 @@
 }
 
 .table-box {
-  border-bottom: 4px solid #000; /* Same black border as namespace */
+  border-bottom: 4px solid #000;
 }
 
 .box-title {
@@ -37,7 +37,7 @@
   display: inline-block;
 }
 
-/* Remove the red-underline class since both will have the same style */
+
 .box-value {
   font-size: 32px;
   font-weight: bold;
@@ -168,7 +168,7 @@
   margin-top: 10px;
 }
 
-/* Responsive design */
+
 @media (max-width: 600px) {
   .metadata-boxes {
     flex-direction: column;
@@ -191,4 +191,7 @@
   margin-bottom: 15px;
   text-align: center;
   font-weight: bold;
-}
+} 
+
+
+

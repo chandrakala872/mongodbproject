@@ -1,15 +1,13 @@
-
-
 import React, { useState } from "react";
  
 const CouchbaseConnection2 = ({ onConnected }) => {
   const [connectionString, setConnectionString] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [bucket, setBucket] = useState("");
   const [certificate, setCertificate] = useState(null);
   const [message, setMessage] = useState("");
   const [connected, setConnected] = useState(false);
+  const [loading, setLoading] = useState(false);
  
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -25,18 +23,18 @@ const CouchbaseConnection2 = ({ onConnected }) => {
   };
  
   const connectToCouchbase = async () => {
+    setLoading(true);
     setMessage("Connecting...");
     try {
       const body = {
         connectionString,
         username,
         password,
-        bucket,
         certificate: certificate ? certificate : null,
       };
  
       const response = await fetch(
-        "http://localhost:8080/api/geode/couchbase/connect",
+        "http://localhost:8080/api/geode/connect-couchbase",
         {
           method: "POST",
           headers: {
@@ -49,11 +47,12 @@ const CouchbaseConnection2 = ({ onConnected }) => {
       const data = await response.json();
       console.log("Response from backend:", data);
  
-      setMessage(data.message || "Unknown response");
-      setConnected(data.connected || false);
+      const success = data.status === "SUCCESS";
+      setConnected(success);
+      setMessage(data.message || (success ? "Connected" : "Connection failed"));
  
       if (onConnected) {
-        onConnected(data.connected || false);
+        onConnected(success);
       }
     } catch (error) {
       console.error("Connection error:", error);
@@ -62,6 +61,8 @@ const CouchbaseConnection2 = ({ onConnected }) => {
       if (onConnected) {
         onConnected(false);
       }
+    } finally {
+      setLoading(false);
     }
   };
  
@@ -100,26 +101,17 @@ const CouchbaseConnection2 = ({ onConnected }) => {
         />
       </div>
  
-      <div style={{ marginBottom: "10px" }}>
-        <label><strong>Bucket:</strong></label>
-        <input
-          type="text"
-          placeholder="Bucket name"
-          value={bucket}
-          onChange={(e) => setBucket(e.target.value)}
-          style={{ display: "block", marginTop: "0px" }}
-        />
-      </div>
+     
  
-      {/* <div style={{ marginBottom: "10px" }}>
-        <label><strong>Certificate (optional):</strong></label>
-        <input type="file" accept=".pem,.crt" onChange={handleFileChange} />
-      </div> */}
- 
-      <button onClick={connectToCouchbase}>Connect</button>
+      <button
+        onClick={connectToCouchbase}
+        disabled={loading || connected || !connectionString.trim() || !username.trim() || !password.trim()}
+      >
+        {loading ? "Connecting..." : connected ? "Connected" : "Connect"}
+      </button>
  
       {message && (
-        <p style={{ marginTop: "10px" }}>
+        <p style={{ marginTop: "10px", color: connected ? "green" : "red" }}>
           {message}
         </p>
       )}

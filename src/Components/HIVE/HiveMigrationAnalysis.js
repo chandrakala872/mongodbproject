@@ -3,30 +3,18 @@ import axios from "axios";
 import SockJS from "sockjs-client";
 import { Client } from "@stomp/stompjs";
 import "./Collection1.css";
-import HiveCdc from "./HiveCdc";
- 
- 
- 
-// Inside return Step 5 JSX:
  
 const HIVE_API_BASE = "http://localhost:8080/api/hive";
 const COUCHBASE_API_BASE = "http://localhost:8080/api/couchbase";
+const MIGRATION_API_BASE = "http://localhost:8080/api/migrate";
  
- 
- 
-// const HiveMigrationAnalysis = () => {
-  const HiveMigrationAnalysis = ({ onConnected = () => {} }) => {
-  const [migrationData, setMigrationData] = useState(null);
- 
- 
-  // Hive states
+const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCdcStatus }) => {
+  const [migrationParams, setMigrationParams] = useState(null);
   const [databases, setDatabases] = useState([]);
   const [tables, setTables] = useState([]);
   const [selectedDb, setSelectedDb] = useState("");
   const [selectedTables, setSelectedTables] = useState([]);
   const [tableSearch, setTableSearch] = useState("");
- 
-  // Couchbase states
   const [buckets, setBuckets] = useState([]);
   const [selectedBucket, setSelectedBucket] = useState("");
   const [scopes, setScopes] = useState([]);
@@ -34,69 +22,65 @@ const COUCHBASE_API_BASE = "http://localhost:8080/api/couchbase";
   const [collections, setCollections] = useState([]);
   const [selectedCollections, setSelectedCollections] = useState([]);
   const [collectionSearch, setCollectionSearch] = useState("");
- 
-  // Migration states
   const [migrationResults, setMigrationResults] = useState([]);
   const [isMigrating, setIsMigrating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [docsTransferred, setDocsTransferred] = useState(0);
   const [timeTakenMs, setTimeTakenMs] = useState(0);
   const migrationStartTimeRef = useRef(null);
-  // Step 5 migration params
-const [migrationParams, setMigrationParams] = useState(null);
- 
- 
-  // WebSocket progress state
   const [progressMsg, setProgressMsg] = useState(null);
   const stompClientRef = useRef(null);
- 
-  // Calculate selectAll based on selectedTables
   const selectAll = selectedTables.length === tables.length && tables.length > 0;
  
+  // Filtering logic
+  const filteredTables = tables.filter((t) =>
+    t.toLowerCase().includes(tableSearch.toLowerCase())
+  );
  
+  const filteredCollections = collections.filter((c) => {
+    const name = typeof c === "string" ? c : (c?.name ?? "").toString();
+    return name.toLowerCase().includes(collectionSearch.toLowerCase());
+  });
  
- 
-useEffect(() => {
-  if (
-    selectedDb &&
-    selectedTables.length > 0 &&
-    selectedBucket &&
-    selectedScope &&
-    selectedCollections.length > 0
-  ) {
-    setMigrationParams({
-      database: selectedDb,
-      table: selectedTables[0],
-      bucket: selectedBucket,
-      scope: selectedScope,
-      collection: selectedCollections[0],
-    });
-  } else {
-    setMigrationParams(null); // keep null if incomplete
-  }
-}, [selectedDb, selectedTables, selectedBucket, selectedScope, selectedCollections]);
- 
- 
- 
-  // Fetch Hive databases
   useEffect(() => {
-    axios
-      .get(`${HIVE_API_BASE}/databases`)
-      .then((res) => {
-        setDatabases(res.data || []);
-      })
+    const actualBucket = selectedBucket === "sameAsSource" ? selectedDb : selectedBucket;
+    const actualScope = selectedBucket === "sameAsSource" ? selectedDb : selectedScope;
+   
+    if (
+      selectedDb &&
+      selectedTables.length > 0 &&
+      actualBucket &&
+      actualScope &&
+      selectedCollections.length > 0
+    ) {
+      const params = {
+        database: selectedDb,
+        table: selectedTables[0],
+        bucket: actualBucket,
+        scope: actualScope,
+        collection: selectedCollections[0],
+      };
+      setMigrationParams(params);
+      setMigrationData(params);
+    } else {
+      setMigrationParams(null);
+    }
+  }, [selectedDb, selectedTables, selectedBucket, selectedScope, selectedCollections, setMigrationData]);
+ 
+  // Fetch data functions
+  useEffect(() => {
+    axios.get(`${HIVE_API_BASE}/databases`)
+      .then((res) => setDatabases(res.data || []))
       .catch((err) => console.error("Failed to fetch Hive databases:", err));
   }, []);
  
-  // Fetch Hive tables
   useEffect(() => {
     if (!selectedDb) {
       setTables([]);
       setSelectedTables([]);
       return;
     }
-    axios
-      .get(`${HIVE_API_BASE}/databases/${selectedDb}/tables`)
+    axios.get(`${HIVE_API_BASE}/databases/${selectedDb}/tables`)
       .then((res) => {
         setTables(res.data || []);
         setSelectedTables([]);
@@ -104,17 +88,11 @@ useEffect(() => {
       .catch((err) => console.error("Failed to fetch Hive tables:", err));
   }, [selectedDb]);
  
-  // Fetch Couchbase buckets
   useEffect(() => {
-    axios
-      .get(`${COUCHBASE_API_BASE}/buckets`)
-      .then((res) => {
-        setBuckets(res.data || []);
-      })
+    axios.get(`${COUCHBASE_API_BASE}/buckets`)
+      .then((res) => setBuckets(res.data || []))
       .catch((err) => console.error("Failed to fetch Couchbase buckets:", err));
   }, []);
- 
- 
  
   useEffect(() => {
     if (!selectedBucket) {
@@ -124,34 +102,38 @@ useEffect(() => {
       setSelectedCollections([]);
       return;
     }
-    axios
-      .get(`${COUCHBASE_API_BASE}/buckets/${selectedBucket}/scopes`)
-      .then((res) => {
-        const scopeNames = Array.isArray(res.data)
-          ? res.data
-          : res.data && typeof res.data === "object"
-          ? Object.keys(res.data)
-          : [];
-        setScopes(scopeNames);
-        setSelectedScope("");
-        setCollections([]);
-        setSelectedCollections([]);
-      })
-      .catch((err) => {
-        console.error(
-          "Failed to fetch scopes:",
-          err.response?.data || err.message
-        );
-        setScopes([]);
-        setSelectedScope("");
-        setCollections([]);
-        setSelectedCollections([]);
-      });
-  }, [selectedBucket]);
+   
+    if (selectedBucket === "sameAsSource") {
+      if (selectedDb) {
+        setScopes([selectedDb]);
+        setSelectedScope(selectedDb);
+        const mappedCollections = selectedTables.map((t) => ({ name: t }));
+        setCollections(mappedCollections);
+        if (selectedTables.length > 0) {
+          setSelectedCollections([selectedTables[0]]);
+        }
+      }
+    } else {
+      axios.get(`${COUCHBASE_API_BASE}/buckets/${selectedBucket}/scopes`)
+        .then((res) => {
+          const scopeNames = Array.isArray(res.data) ? res.data : Object.keys(res.data || {});
+          setScopes(scopeNames);
+          setSelectedScope("");
+          setCollections([]);
+          setSelectedCollections([]);
+        })
+        .catch((err) => {
+          console.error("Failed to fetch scopes:", err);
+          setScopes([]);
+          setSelectedScope("");
+          setCollections([]);
+          setSelectedCollections([]);
+        });
+    }
+  }, [selectedBucket, selectedDb, selectedTables]);
  
   const fetchCollections = (bucket, scope) => {
-    axios
-      .get(`${COUCHBASE_API_BASE}/buckets/${bucket}/scopes/${scope}/collections`)
+    axios.get(`${COUCHBASE_API_BASE}/buckets/${bucket}/scopes/${scope}/collections`)
       .then((res) => {
         const normalized = Array.isArray(res.data)
           ? res.data.map((c) => (typeof c === "string" ? { name: c } : c))
@@ -160,10 +142,7 @@ useEffect(() => {
         setSelectedCollections([]);
       })
       .catch((err) => {
-        console.error(
-          `Failed to fetch collections for scope ${scope}:`,
-          err.response?.data || err.message
-        );
+        console.error(`Failed to fetch collections for scope ${scope}:`, err);
         setCollections([]);
         setSelectedCollections([]);
       });
@@ -172,7 +151,7 @@ useEffect(() => {
   const handleScopeChange = (scopeName) => {
     setSelectedScope(scopeName);
     setSelectedCollections([]);
-    if (scopeName) {
+    if (scopeName && selectedBucket !== "sameAsSource") {
       fetchCollections(selectedBucket, scopeName);
     }
   };
@@ -183,13 +162,10 @@ useEffect(() => {
     );
   };
  
-  // FIXED: Handle Select All Tables
   const handleSelectAllTables = () => {
     if (selectAll) {
-      // If all are selected, deselect all
       setSelectedTables([]);
     } else {
-      // If not all are selected, select all
       setSelectedTables([...tables]);
     }
   };
@@ -200,136 +176,153 @@ useEffect(() => {
     );
   };
  
-  // Filtering (Tables)
-  const filteredTables = tables.filter((t) =>
-    t.toLowerCase().includes(tableSearch.toLowerCase())
-  );
+  const handleBucketChange = (value) => {
+    setSelectedBucket(value);
+  };
  
-  // Filtering (Collections)
-  const filteredCollections = collections.filter((c) => {
-    const name =
-      typeof c === "string" ? c : (c?.name ?? "").toString();
-    return name.toLowerCase().includes(collectionSearch.toLowerCase());
-  });
- 
-  // WebSocket setup
- // WebSocket setup with improved progress handling
-useEffect(() => {
-  const socket = new SockJS("http://localhost:8080/ws");
-  const client = new Client({
-    webSocketFactory: () => socket,
-    reconnectDelay: 5000,
-    onConnect: () => {
-      client.subscribe("/topic/migration-progress", (msg) => {
-        try {
-          const message = JSON.parse(msg.body);
-         
-          // Always allow COMPLETED messages through
-          if (message.status === "COMPLETED") {
-            setProgressMsg(message);
-            return;
+  // WebSocket setup with CDC handling
+  useEffect(() => {
+    const socket = new SockJS("http://localhost:8080/ws");
+    const client = new Client({
+      webSocketFactory: () => socket,
+      reconnectDelay: 5000,
+      onConnect: () => {
+        client.subscribe("/topic/migration-progress", (msg) => {
+          try {
+            const message = JSON.parse(msg.body);
+           
+            // Handle CDC messages
+            if (message.status === "CDC_STARTED") {
+              // Fetch CDC status when CDC starts
+              fetchCdcStatus();
+            }
+           
+            if (message.status === "COMPLETED") {
+              setProgressMsg(message);
+            }
+           
+            if (message.status !== "CDC_STARTED" &&
+                message.status !== "CDC_UPDATE" &&
+                message.status !== "CDC_COMPLETED") {
+              setProgressMsg(message);
+            }
+          } catch (e) {
+            console.error("Invalid WebSocket message:", msg.body);
           }
-         
-          // Filter out CDC messages but allow all migration progress messages
-          if (message.status !== "CDC_STARTED" &&
-              message.status !== "CDC_UPDATE" &&
-              message.status !== "CDC_COMPLETED") {
-            setProgressMsg(message);
-          } else {
-            // Handle CDC messages separately if needed
-            console.log("CDC message received:", message);
-          }
-        } catch (e) {
-          console.error("Invalid WebSocket message:", msg.body);
-        }
-      });
-    },
-    onStompError: (frame) => {
-      console.error("STOMP error:", frame.headers["message"]);
-    },
-  });
-  client.activate();
-  stompClientRef.current = client;
- 
-  return () => client.deactivate();
-}, []);
- 
-  //selected tables must be equal to collections
-const handleMigration = async () => {
-  if (selectedTables.length === 0 || selectedCollections.length === 0) {
-    setMigrationResults([
-      {
-        success: false,
-        message: "Please select at least one table and one collection.",
+        });
       },
-    ]);
-    return;
-  }
+      onStompError: (frame) => {
+        console.error("STOMP error:", frame.headers["message"]);
+      },
+    });
+    client.activate();
+    stompClientRef.current = client;
  
-  setIsMigrating(true);
-  setMigrationResults([]);
-  setProgress(0);
-  setDocsTransferred(0);
-  setTimeTakenMs(0);
-  migrationStartTimeRef.current = Date.now();
+    return () => client.deactivate();
+  }, []);
  
-  const results = [];
-  const targetCollection = selectedCollections[0]; // use first selected collection
- 
-  for (let i = 0; i < selectedTables.length; i++) {
-    const table = selectedTables[i];
- 
+  // Fetch CDC status
+  const fetchCdcStatus = async () => {
     try {
-      const res = await axios.post(
-        "http://localhost:8080/api/migrate",
-        {},
-        {
-          params: {
-            database: selectedDb,
-            table,
-            bucket: selectedBucket,
-            scope: selectedScope,
-            collection: targetCollection,
-          },
-        }
-      );
- 
-      results.push({
-        success: true,
-        table,
-        collection: targetCollection,
-        data: res.data,
-      });
+      const response = await axios.get(`${MIGRATION_API_BASE}/cdc/status`);
+      setCdcStatus(response.data);
     } catch (error) {
-      results.push({
-        success: false,
-        table,
-        collection: targetCollection,
-        error:
-          error.response?.data?.message ||
-          error.message ||
-          "Migration failed.",
-      });
+      console.error("Failed to fetch CDC status:", error);
+    }
+  };
+ 
+  const handleMigration = async () => {
+    if (selectedTables.length === 0 || selectedCollections.length === 0) {
+      setMigrationResults([{ success: false, message: "Please select at least one table and one collection." }]);
+      return;
     }
  
-    const elapsed = Date.now() - migrationStartTimeRef.current;
-    setDocsTransferred(i + 1);
-    setTimeTakenMs(elapsed);
-    setProgress(Math.round(((i + 1) / selectedTables.length) * 100));
-  }
+    setIsMigrating(true);
+    setMigrationResults([]);
+    setProgress(0);
+    setDocsTransferred(0);
+    setTimeTakenMs(0);
+    migrationStartTimeRef.current = Date.now();
  
-  setMigrationResults(results);
-  setIsMigrating(false);
-  onConnected(true);
-};
+    const results = [];
+    const targetCollection = selectedCollections[0];
+    const actualBucket = selectedBucket === "sameAsSource" ? selectedDb : selectedBucket;
+    const actualScope = selectedBucket === "sameAsSource" ? selectedDb : selectedScope;
  
+    // If using "sameAsSource", first create the target structure
+    if (selectedBucket === "sameAsSource") {
+      try {
+        // Call the createSameAsSource API for each table
+        for (const table of selectedTables) {
+          await axios.post(`${MIGRATION_API_BASE}/createSameAsSource`, {
+            sourceDbName: selectedDb,
+            tableName: table
+          });
+        }
+      } catch (error) {
+        console.error("Failed to create same as source structure:", error);
+        setMigrationResults([{
+          success: false,
+          message: `Failed to create target structure: ${error.response?.data?.message || error.message}`
+        }]);
+        setIsMigrating(false);
+        return;
+      }
+    }
  
-  const speed =
-    timeTakenMs > 0
-      ? (docsTransferred / (timeTakenMs / 1000)).toFixed(2)
-      : 0;
+    // Now perform the migration
+    for (let i = 0; i < selectedTables.length; i++) {
+      const table = selectedTables[i];
  
-    const wsProgress = Number(progressMsg?.progress ?? 0);
+      try {
+        const res = await axios.post(
+          `${MIGRATION_API_BASE}`,
+          {},
+          {
+            params: {
+              database: selectedDb,
+              table,
+              bucket: actualBucket,
+              scope: actualScope,
+              collection: targetCollection,
+            },
+          }
+        );
+ 
+        results.push({
+          success: true,
+          table,
+          collection: targetCollection,
+          data: res.data,
+        });
+      } catch (error) {
+        results.push({
+          success: false,
+          table,
+          collection: targetCollection,
+          error: error.response?.data?.message || error.message || "Migration failed.",
+        });
+      }
+ 
+      const elapsed = Date.now() - migrationStartTimeRef.current;
+      setDocsTransferred(i + 1);
+      setTimeTakenMs(elapsed);
+      setProgress(Math.round(((i + 1) / selectedTables.length) * 100));
+    }
+ 
+    setMigrationResults(results);
+    setIsMigrating(false);
+    onConnected(true);
+   
+    // After migration, check if CDC was automatically started
+    setTimeout(fetchCdcStatus, 2000);
+  };
+ 
+  const speed = timeTakenMs > 0
+    ? (docsTransferred / (timeTakenMs / 1000)).toFixed(2)
+    : 0;
+ 
+  const wsProgress = Number(progressMsg?.progress ?? 0);
  
   return (
     <div className="migration-container">
@@ -342,17 +335,10 @@ const handleMigration = async () => {
  
           <div className="form-group">
             <label>Database</label>
-            <select
-              value={selectedDb}
-              onChange={(e) => setSelectedDb(e.target.value)}
-            >
-              <option value="" disabled>
-                Select a database
-              </option>
+            <select value={selectedDb} onChange={(e) => setSelectedDb(e.target.value)}>
+              <option value="" disabled>Select a database</option>
               {databases.map((db) => (
-                <option key={db} value={db}>
-                  {db}
-                </option>
+                <option key={db} value={db}>{db}</option>
               ))}
             </select>
           </div>
@@ -396,9 +382,7 @@ const handleMigration = async () => {
           </div>
  
           <p className="selection-hint">
-            {selectAll
-              ? "All tables selected"
-              : `${selectedTables.length} of ${tables.length} tables selected`}
+            {selectAll ? "All tables selected" : `${selectedTables.length} of ${tables.length} tables selected`}
           </p>
         </div>
  
@@ -410,18 +394,11 @@ const handleMigration = async () => {
  
           <div className="form-group">
             <label>Bucket</label>
-            <select
-              value={selectedBucket}
-              onChange={(e) => setSelectedBucket(e.target.value)}
-            >
-              <option value="" disabled>
-                Select a bucket
-              </option>
+            <select value={selectedBucket} onChange={(e) => handleBucketChange(e.target.value)}>
+              <option value="" disabled>Select a bucket</option>
+              <option value="sameAsSource">Same as Source {selectedDb ? `(${selectedDb})` : ""}</option>
               {buckets.map((bucket) => (
-                <option key={bucket} value={bucket}>
-                  {bucket}
-                </option>
-               
+                <option key={bucket} value={bucket}>{bucket}</option>
               ))}
             </select>
           </div>
@@ -431,41 +408,32 @@ const handleMigration = async () => {
             <select
               value={selectedScope}
               onChange={(e) => handleScopeChange(e.target.value)}
-              disabled={!selectedBucket}
+              disabled={!selectedBucket || selectedBucket === "" || selectedBucket === "sameAsSource"}
             >
-              <option value="" disabled>
-                Select a scope
-              </option>
+              <option value="" disabled>Select a scope</option>
               {scopes.map((scope) => (
-                <option key={scope} value={scope}>
-                  {scope}
-                </option>
+                <option key={scope} value={scope}>{scope}</option>
               ))}
             </select>
           </div>
  
           <div className="form-group">
             <label>Collections</label>
- 
             <div className="search-box">
               <input
                 type="text"
                 placeholder="Search collections..."
                 value={collectionSearch}
                 onChange={(e) => setCollectionSearch(e.target.value)}
-                disabled={collections.length === 0}
+                disabled={!selectedScope}
               />
             </div>
- 
             <div className="collections-list">
               {collections.length === 0 ? (
                 <p>No collections available</p>
               ) : (
                 filteredCollections.map((coll, idx) => {
-                  const name =
-                    typeof coll === "string"
-                      ? coll
-                      : coll?.name || `Collection ${idx}`;
+                  const name = typeof coll === "string" ? coll : coll?.name || `Collection ${idx}`;
                   return (
                     <div key={name + idx} className="collection-item">
                       <label>
@@ -473,6 +441,7 @@ const handleMigration = async () => {
                           type="checkbox"
                           checked={selectedCollections.includes(name)}
                           onChange={() => handleCollectionToggle(name)}
+                          disabled={!selectedScope}
                         />
                         {name}
                       </label>
@@ -484,8 +453,7 @@ const handleMigration = async () => {
           </div>
  
           <p className="selection-hint">
-            {selectedCollections.length === collections.length &&
-            collections.length > 0
+            {selectedCollections.length === collections.length && collections.length > 0
               ? "All collections selected"
               : `${selectedCollections.length} of ${collections.length} collections selected`}
           </p>
@@ -509,77 +477,64 @@ const handleMigration = async () => {
           {isMigrating ? "Migrating..." : "Start Migration"}
         </button>
  
-{progressMsg && (
-  <div className="websocket-progress">
-    <h3 style={{ textAlign: "center", marginBottom: "10px" }}>
-      Migration Progress
-    </h3>
+        {progressMsg && (
+          <div className="websocket-progress">
+            <h3 style={{ textAlign: "center", marginBottom: "10px" }}>Migration Progress</h3>
  
-    {!isMigrating && migrationResults.length > 0 && (
-      <div className="migration-results">
-        <ul>
-          {migrationResults.map((res, idx) => (
-            <li
-              key={idx}
-              style={{ color: res.success ? "green" : "red" }}
-            >
-              {res.success
-                ? `Migrated table "${res.table}" to collection "${res.collection}"`
-                : `Failed to migrate table "${res.table}" to collection "${res.collection}": ${
-                    res.error || res.message
-                  }`}
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
+            {!isMigrating && migrationResults.length > 0 && (
+              <div className="migration-results">
+                <ul>
+                  {migrationResults.map((res, idx) => (
+                    <li key={idx} style={{ color: res.success ? "green" : "red" }}>
+                      {res.success
+                        ? `Migrated table "${res.table}" to collection "${res.collection}"`
+                        : `Failed to migrate table "${res.table}" to collection "${res.collection}": ${res.error || res.message}`}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
  
-    <div className="progress-bar-bg">
-      <div
-        className="progress-bar-fg"
-        style={{
-          width: `${Math.min(Number(progressMsg.progress ?? 0), 100).toFixed(2)}%`,
-        }}
-      />
-    </div>
-    <p style={{ textAlign: "center", fontWeight: "600" }}>
-      {progressMsg.recordsProcessed ?? 0} /{" "}
-      {progressMsg.totalRecords ?? 0} (
-      {Math.min(Number(progressMsg.progress ?? 0), 100).toFixed(2)}%)
-    </p>
+            <div className="progress-bar-bg">
+              <div
+                className="progress-bar-fg"
+                style={{ width: `${Math.min(Number(progressMsg.progress ?? 0), 100).toFixed(2)}%` }}
+              />
+            </div>
+            <p style={{ textAlign: "center", fontWeight: "600" }}>
+              {progressMsg.recordsProcessed ?? 0} / {progressMsg.totalRecords ?? 0} (
+              {Math.min(Number(progressMsg.progress ?? 0), 100).toFixed(2)}%)
+            </p>
  
-    <div className="progress-stats">
-      <div className="stat-card">
-        <h4>Documents Transferred</h4>
-        <p>{(progressMsg.documentsTransferred || progressMsg.recordsProcessed || 0).toLocaleString()}</p>
-      </div>
-      <div className="stat-card">
-        <h4>Time Taken</h4>
-        <p>
-          {progressMsg.timeTaken != null
-            ? (Number(progressMsg.timeTaken) / 1000).toFixed(2) + " sec"
-            : "0.00 sec"}
-        </p>
-      </div>
-      <div className="stat-card">
-        <h4>Speed</h4>
-        <p>
-          {progressMsg.speed != null
-            ? Number(progressMsg.speed).toFixed(2) + " docs/sec"
-            : "0.00 docs/sec"}
-        </p>
-      </div>
-    </div>
-  </div>
-)}
+            <div className="progress-stats">
+              <div className="stat-card">
+                <h4>Documents Transferred</h4>
+                <p>{(progressMsg.documentsTransferred || progressMsg.recordsProcessed || 0).toLocaleString()}</p>
+              </div>
+              <div className="stat-card">
+                <h4>Time Taken</h4>
+                <p>
+                  {progressMsg.timeTaken != null
+                    ? (Number(progressMsg.timeTaken) / 1000).toFixed(2) + " sec"
+                    : "0.00 sec"}
+                </p>
+              </div>
+              <div className="stat-card">
+                <h4>Speed</h4>
+                <p>
+                  {progressMsg.speed != null
+                    ? Number(progressMsg.speed).toFixed(2) + " docs/sec"
+                    : "0.00 docs/sec"}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
  
         {isMigrating && !progressMsg && (
           <div className="progress-container">
             <div className="progress-bar-background">
-              <div
-                className="progress-bar-fill"
-                style={{ width: `${progress}%` }}
-              />
+              <div className="progress-bar-fill" style={{ width: `${progress}%` }} />
             </div>
             <p>{progress}% completed</p>
             <p>Documents Transferred: {docsTransferred}</p>

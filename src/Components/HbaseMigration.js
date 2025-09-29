@@ -2,764 +2,261 @@
 
 
 
+// this is working fine for new backend code 
 
-
-// // this is working perfectly upto migration 
-// import React, { useState, useEffect } from 'react';
-// import HBaseProgressbar from './HBaseProgressbar'; // Import the progress bar component
+// import React, { useState, useEffect, useCallback } from 'react';
+// import HBaseProgressbar from './HBaseProgressbar';
 // import './HBaseMigration.css';
 
-// const HBaseMigration = ({ onSettingsChange, onTableSelect, selectedTable }) => {
-//   // State for HBase data
+// const HBaseMigration = ({ onSettingsChange, onTableSelect }) => {
+//   // HBase state
 //   const [namespaces, setNamespaces] = useState([]);
 //   const [tables, setTables] = useState([]);
 //   const [selectedNamespace, setSelectedNamespace] = useState('');
-  
-//   // State for Couchbase data
+//   const [selectedTables, setSelectedTables] = useState([]);
+
+//   // Couchbase state
 //   const [buckets, setBuckets] = useState([]);
 //   const [scopes, setScopes] = useState([]);
 //   const [collections, setCollections] = useState([]);
 //   const [selectedBucket, setSelectedBucket] = useState('');
 //   const [selectedScope, setSelectedScope] = useState('');
 //   const [selectedCollection, setSelectedCollection] = useState('');
-  
-//   // State for migration
+
+//   // Migration state
 //   const [isLoading, setIsLoading] = useState(false);
 //   const [isMigrating, setIsMigrating] = useState(false);
-//   const [migrationStatus, setMigrationStatus] = useState('');
 //   const [error, setError] = useState('');
-  
-//   // State to control progress bar visibility
-//   const [showProgressBar, setShowProgressBar] = useState(false);
 
-//   // Fetch HBase namespaces
-//   const fetchNamespaces = async () => {
-//     setIsLoading(true);
-//     try {
-//       const response = await fetch('http://localhost:8080/api/migration/hbase/namespaces', {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
-//       const data = await response.json();
-//       setNamespaces(data);
-//     } catch (err) {
-//       setError('Failed to fetch namespaces');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
-//     }
-//   };
-
-//   // Fetch HBase tables
-//   const fetchTables = async () => {
-//     if (!selectedNamespace) return;
-    
-//     setIsLoading(true);
-//     try {
-//       const response = await fetch('http://localhost:8080/api/migration/hbase/tables', {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
-//       const data = await response.json();
-//       setTables(data);
-//     } catch (err) {
-//       setError('Failed to fetch tables');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
-//     }
-//   };
-
-//   // Fetch Couchbase buckets
-//   const fetchBuckets = async () => {
-//     setIsLoading(true);
-//     try {
-//       const response = await fetch('http://localhost:8080/api/couchbase/buckets', {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
-//       const data = await response.json();
-//       setBuckets(data);
-//     } catch (err) {
-//       setError('Failed to fetch buckets');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
-//     }
-//   };
-
-//   // Fetch Couchbase scopes
-//   const fetchScopes = async () => {
-//     if (!selectedBucket) return;
-    
-//     setIsLoading(true);
-//     try {
-//       const response = await fetch(`http://localhost:8080/api/migration/couchbase/scopes/${selectedBucket}`, {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
-//       const data = await response.json();
-//       setScopes(data);
-//       setSelectedScope('');
-//       setCollections([]);
-//       setSelectedCollection('');
-//     } catch (err) {
-//       setError('Failed to fetch scopes');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
-//     }
-//   };
-
-//   // Fetch Couchbase collections
-//   const fetchCollections = async () => {
-//     if (!selectedBucket || !selectedScope) return;
-    
-//     setIsLoading(true);
-//     try {
-//       const response = await fetch(`http://localhost:8080/api/migration/couchbase/scopes/${selectedBucket}/collections/${selectedScope}`, {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
-//       const data = await response.json();
-//       setCollections(data);
-//       setSelectedCollection('');
-//     } catch (err) {
-//       setError('Failed to fetch collections');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
-//     }
-//   };
-
-//   // Start Migration process with proper error handling
-//   const startMigration = async () => {
-//     if (!selectedNamespace || !selectedTable || !selectedBucket || !selectedScope || !selectedCollection) {
-//       setError('Please select all required fields before starting migration');
-//       return;
-//     }
-
-//     setIsMigrating(true);
-//     setError('');
-//     setMigrationStatus('Starting migration process...');
-    
-//     // Show the progress bar
-//     setShowProgressBar(true);
-
-//     try {
-//       // Remove namespace from table name if present (backend might expect just the table name)
-//       const tableName = selectedTable.includes(':') 
-//         ? selectedTable.split(':')[1] 
-//         : selectedTable;
-
-//       const migrationData = {
-//         hbaseNamespace: selectedNamespace,
-//         hbaseTable: tableName, // Use just the table name without namespace
-//         couchbaseBucket: selectedBucket,
-//         couchbaseScope: selectedScope,
-//         couchbaseCollection: selectedCollection
-//       };
-
-//       // Log the exact payload being sent
-//       console.log('Sending migration payload:', JSON.stringify(migrationData, null, 2));
-//       setMigrationStatus('Sending migration request to server...');
-
-//       const response = await fetch('http://localhost:8080/api/migration/migrate', {
-//         method: 'POST',
-//         headers: { 
-//           'Content-Type': 'application/json',
-//           'Accept': 'application/json'
-//         },
-//         body: JSON.stringify(migrationData)
-//       });
-      
-//       // Store the response clone for error reading
-//       const responseClone = response.clone();
-      
-//       // Check if response is OK
-//       if (!response.ok) {
-//         // Try to get detailed error information from the response clone
-//         let errorDetails = `Server returned HTTP ${response.status} ${response.statusText}`;
-        
-//         try {
-//           // Try to parse the error response as JSON
-//           const serverError = await responseClone.json();
-//           console.error('Server error response (JSON):', serverError);
-//           errorDetails = serverError.message || serverError.error || JSON.stringify(serverError);
-//         } catch (jsonError) {
-//           try {
-//             // If JSON parsing fails, try to get text
-//             const errorText = await responseClone.text();
-//             console.error('Server error response (text):', errorText);
-//             if (errorText && errorText.trim() !== '') {
-//               errorDetails = errorText;
-//             }
-//           } catch (textError) {
-//             console.error('Could not parse error response:', textError);
-//           }
-//         }
-        
-//         throw new Error(errorDetails);
-//       }
-      
-//       // Parse successful response
-//       const result = await response.json();
-//       console.log('Migration successful! Result:', result);
-//       setMigrationStatus('Migration completed successfully!');
-      
-//       // Notify parent component about successful migration
-//       if (onSettingsChange) {
-//         onSettingsChange({
-//           ...migrationData,
-//           migrationStatus: 'completed',
-//           result: result
-//         });
-//       }
-//     } catch (err) {
-//       // Handle different types of errors
-//       let errorMsg = 'Migration failed: ';
-      
-//       if (err.name === 'TypeError' && err.message.includes('Failed to fetch')) {
-//         errorMsg += 'Cannot connect to server. Please make sure the backend is running.';
-//       } else if (err.message.includes('NetworkError')) {
-//         errorMsg += 'Network error. Please check your connection.';
-//       } else {
-//         errorMsg += err.message;
-//       }
-      
-//       setError(errorMsg);
-//       setMigrationStatus('Migration failed');
-//       console.error('Migration error details:', err);
-      
-//       // Hide the progress bar on error
-//       setShowProgressBar(false);
-      
-//       // Notify parent component about failed migration
-//       if (onSettingsChange) {
-//         onSettingsChange({
-//           hbaseNamespace: selectedNamespace,
-//           hbaseTable: selectedTable,
-//           couchbaseBucket: selectedBucket,
-//           couchbaseScope: selectedScope,
-//           couchbaseCollection: selectedCollection,
-//           migrationStatus: 'failed',
-//           error: err.message
-//         });
-//       }
-//     } finally {
-//       setIsMigrating(false);
-//     }
-//   };
-
-//   // Update parent component with settings
-//   const updateMigrationSettings = () => {
-//     if (selectedNamespace && selectedTable && selectedBucket && selectedScope && selectedCollection) {
-//       const settings = {
-//         hbaseNamespace: selectedNamespace,
-//         hbaseTable: selectedTable,
-//         couchbaseBucket: selectedBucket,
-//         couchbaseScope: selectedScope,
-//         couchbaseCollection: selectedCollection
-//       };
-      
-//       if (onSettingsChange) {
-//         onSettingsChange(settings);
-//       }
-//     }
-//   };
-
-//   // Load initial data
-//   useEffect(() => {
-//     fetchNamespaces();
-//     fetchBuckets();
-//   }, []);
-
-//   // Fetch tables when namespace changes
-//   useEffect(() => {
-//     if (selectedNamespace) {
-//       fetchTables();
-//     }
-//   }, [selectedNamespace]);
-
-//   // Fetch scopes when bucket changes
-//   useEffect(() => {
-//     if (selectedBucket) {
-//       fetchScopes();
-//     }
-//   }, [selectedBucket]);
-
-//   // Fetch collections when scope changes
-//   useEffect(() => {
-//     if (selectedScope) {
-//       fetchCollections();
-//     }
-//   }, [selectedScope]);
-
-//   // Update settings when any selection changes
-//   useEffect(() => {
-//     updateMigrationSettings();
-//   }, [selectedNamespace, selectedTable, selectedBucket, selectedScope, selectedCollection]);
-
-//   // Handle namespace selection
-//   const handleNamespaceChange = (e) => {
-//     setSelectedNamespace(e.target.value);
-//   };
-
-//   // Handle table selection
-//   const handleTableChange = (e) => {
-//     const table = e.target.value;
-//     if (onTableSelect) {
-//       onTableSelect(table);
-//     }
-//   };
-
-//   // Clear error message
-//   const clearError = () => {
-//     setError('');
-//     setMigrationStatus('');
-//   };
-
-//   return (
-//     <div className="migration-container">
-//       <h2>Migration Configuration</h2>
-      
-//       {error && (
-//         <div className="error-message">
-//           {error}
-//           <button onClick={clearError} className="clear-error-btn">
-//             Dismiss
-//           </button>
-//         </div>
-//       )}
-      
-//       {migrationStatus && !error && (
-//         <div className={`migration-status ${migrationStatus.includes('failed') ? 'error' : 'success'}`}>
-//           {migrationStatus}
-//         </div>
-//       )}
-      
-//       {isLoading && <div className="loading">Loading data...</div>}
-      
-//       <div className="migration-panels">
-//         {/* Source: HBase Panel */}
-//         <div className="panel source-panel">
-//           <h3>Source: HBase</h3>
-          
-//           <div className="form-group">
-//             <label htmlFor="namespace">Namespace:</label>
-//             <select 
-//               id="namespace"
-//               value={selectedNamespace} 
-//               onChange={handleNamespaceChange}
-//               disabled={isLoading}
-//             >
-//               <option value="">Select Namespace</option>
-//               {namespaces.map((ns) => (
-//                 <option key={ns} value={ns}>{ns}</option>
-//               ))}
-//             </select>
-//           </div>
-          
-//           <div className="form-group">
-//             <label htmlFor="table">Table:</label>
-//             <select 
-//               id="table"
-//               value={selectedTable} 
-//               onChange={handleTableChange}
-//               disabled={isLoading || !selectedNamespace}
-//             >
-//               <option value="">Select Table</option>
-//               {tables.map((table) => (
-//                 <option key={table} value={table}>{table}</option>
-//               ))}
-//             </select>
-//           </div>
-//         </div>
-        
-//         {/* Target: Couchbase Panel */}
-//         <div className="panel target-panel">
-//           <h3>Target: Couchbase</h3>
-          
-//           <div className="form-group">
-//             <label htmlFor="bucket">Bucket:</label>
-//             <select 
-//               id="bucket"
-//               value={selectedBucket} 
-//               onChange={(e) => setSelectedBucket(e.target.value)}
-//               disabled={isLoading}
-//             >
-//               <option value="">Select Bucket</option>
-//               {buckets.map((bucket) => (
-//                 <option key={bucket} value={bucket}>{bucket}</option>
-//               ))}
-//             </select>
-//           </div>
-          
-//           <div className="form-group">
-//             <label htmlFor="scope">Scope:</label>
-//             <select 
-//               id="scope"
-//               value={selectedScope} 
-//               onChange={(e) => setSelectedScope(e.target.value)}
-//               disabled={isLoading || !selectedBucket}
-//             >
-//               <option value="">Select Scope</option>
-//               {scopes.map((scope) => (
-//                 <option key={scope} value={scope}>{scope}</option>
-//               ))}
-//             </select>
-//           </div>
-          
-//           <div className="form-group">
-//             <label htmlFor="collection">Collection:</label>
-//             <select 
-//               id="collection"
-//               value={selectedCollection} 
-//               onChange={(e) => setSelectedCollection(e.target.value)}
-//               disabled={isLoading || !selectedScope}
-//             >
-//               <option value="">Select Collection</option>
-//               {collections.map((collection) => (
-//                 <option key={collection} value={collection}>{collection}</option>
-//               ))}
-//             </select>
-//           </div>
-//         </div>
-//       </div>
-      
-//       {/* Start Migration Button */}
-//       <div className="migration-controls">
-//         <button 
-//           onClick={startMigration} 
-//           disabled={isMigrating || !selectedNamespace || !selectedTable || !selectedBucket || !selectedScope || !selectedCollection}
-//           className="migration-button"
-//         >
-//           {isMigrating ? 'Migrating...' : 'Start Migration'}
-//         </button>
-//       </div>
-      
-//       {/* Progress Bar - shown only when migration starts */}
-//       {showProgressBar && <HBaseProgressbar />}
-//     </div>
-//   );
-// };
-
-// export default HBaseMigration;
-
-
-// new code before api changing 
-// import React, { useState, useEffect } from 'react';
-// import HBaseProgressbar from './HBaseProgressbar'; // Import the progress bar component
-// import './HBaseMigration.css';
-
-// const HBaseMigration = ({ onSettingsChange, onTableSelect, selectedTable }) => {
-//   // State for HBase data
-//   const [namespaces, setNamespaces] = useState([]);
-//   const [tables, setTables] = useState([]);
-//   const [selectedNamespace, setSelectedNamespace] = useState('');
-  
-//   // State for Couchbase data
-//   const [buckets, setBuckets] = useState([]);
-//   const [scopes, setScopes] = useState([]);
-//   const [collections, setCollections] = useState([]);
-//   const [selectedBucket, setSelectedBucket] = useState('');
-//   const [selectedScope, setSelectedScope] = useState('');
-//   const [selectedCollection, setSelectedCollection] = useState('');
-  
-//   // State for migration
-//   const [isLoading, setIsLoading] = useState(false);
-//   const [isMigrating, setIsMigrating] = useState(false);
-//   const [migrationStatus, setMigrationStatus] = useState('');
-//   const [error, setError] = useState('');
-  
-//   // State for progress tracking
 //   const [showProgressBar, setShowProgressBar] = useState(false);
 //   const [migrationId, setMigrationId] = useState(null);
+//   const [currentMigratingTable, setCurrentMigratingTable] = useState('');
+//   const [completedTables, setCompletedTables] = useState([]);
+//   const [pendingTables, setPendingTables] = useState([]);
+//   const [migrationMode, setMigrationMode] = useState('batch'); // 'batch' or 'sequential'
 
-//   // Fetch HBase namespaces
-//   const fetchNamespaces = async () => {
-//     setIsLoading(true);
+//   const API_BASE_URL = 'http://localhost:8080';
+
+//   const fetchNamespaces = useCallback(async () => {
 //     try {
-//       const response = await fetch('http://localhost:8080/api/migration/hbase/namespaces', {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
+//       const response = await fetch(`${API_BASE_URL}/api/migration/hbase/namespaces`);
+//       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 //       const data = await response.json();
 //       setNamespaces(data);
 //     } catch (err) {
-//       setError('Failed to fetch namespaces');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
+//       console.error('Failed to fetch namespaces:', err);
 //     }
-//   };
+//   }, [API_BASE_URL]);
 
-//   // Fetch HBase tables
-//   const fetchTables = async () => {
+//   const fetchTables = useCallback(async () => {
 //     if (!selectedNamespace) return;
-    
-//     setIsLoading(true);
 //     try {
-//       const response = await fetch('http://localhost:8080/api/migration/hbase/tables', {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
+//       const response = await fetch(
+//         `${API_BASE_URL}/api/migration/hbase/tables/${encodeURIComponent(selectedNamespace)}`
+//       );
+//       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 //       const data = await response.json();
 //       setTables(data);
 //     } catch (err) {
-//       setError('Failed to fetch tables');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
+//       console.error('Failed to fetch tables:', err);
 //     }
-//   };
+//   }, [API_BASE_URL, selectedNamespace]);
 
-//   // Fetch Couchbase buckets
-//   const fetchBuckets = async () => {
-//     setIsLoading(true);
+//   const fetchBuckets = useCallback(async () => {
 //     try {
-//       const response = await fetch('http://localhost:8080/api/couchbase/buckets', {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
+//       const response = await fetch(`${API_BASE_URL}/api/couchbase/buckets`);
+//       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 //       const data = await response.json();
 //       setBuckets(data);
 //     } catch (err) {
-//       setError('Failed to fetch buckets');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
+//       console.error('Failed to fetch buckets:', err);
 //     }
-//   };
+//   }, [API_BASE_URL]);
 
-//   // Fetch Couchbase scopes
-//   const fetchScopes = async () => {
+//   const fetchScopes = useCallback(async () => {
 //     if (!selectedBucket) return;
-    
-//     setIsLoading(true);
 //     try {
-//       const response = await fetch(`http://localhost:8080/api/migration/couchbase/scopes/${selectedBucket}`, {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
+//       const response = await fetch(
+//         `${API_BASE_URL}/api/couchbase/scopes?bucket=${encodeURIComponent(selectedBucket)}`
+//       );
+//       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 //       const data = await response.json();
 //       setScopes(data);
-//       setSelectedScope('');
-//       setCollections([]);
-//       setSelectedCollection('');
 //     } catch (err) {
-//       setError('Failed to fetch scopes');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
+//       console.error('Failed to fetch scopes:', err);
 //     }
-//   };
+//   }, [API_BASE_URL, selectedBucket]);
 
-//   // Fetch Couchbase collections
-//   const fetchCollections = async () => {
+//   const fetchCollections = useCallback(async () => {
 //     if (!selectedBucket || !selectedScope) return;
-    
-//     setIsLoading(true);
 //     try {
-//       const response = await fetch(`http://localhost:8080/api/migration/couchbase/scopes/${selectedBucket}/collections/${selectedScope}`, {
-//         method: 'GET',
-//         headers: {
-//           'Accept': 'application/json',
-//         },
-//       });
-      
-//       if (!response.ok) {
-//         throw new Error(`HTTP error! status: ${response.status}`);
-//       }
-      
+//       const response = await fetch(
+//         `${API_BASE_URL}/api/couchbase/collections?bucket=${encodeURIComponent(selectedBucket)}&scope=${encodeURIComponent(selectedScope)}`
+//       );
+//       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 //       const data = await response.json();
 //       setCollections(data);
-//       setSelectedCollection('');
 //     } catch (err) {
-//       setError('Failed to fetch collections');
-//       console.error('Fetch error:', err);
-//     } finally {
-//       setIsLoading(false);
+//       console.error('Failed to fetch collections:', err);
+//     }
+//   }, [API_BASE_URL, selectedBucket, selectedScope]);
+
+//   const handleTableCheckboxChange = (table, isChecked) => {
+//     if (table === 'All') {
+//       if (isChecked) {
+//         setSelectedTables(['All', ...tables]);
+//       } else {
+//         setSelectedTables([]);
+//       }
+//     } else {
+//       if (isChecked) {
+//         setSelectedTables((prev) => [...prev, table]);
+//       } else {
+//         setSelectedTables((prev) => prev.filter((t) => t !== table && t !== 'All'));
+//       }
 //     }
 //   };
 
-//   // Start Migration process with proper error handling
-//   const startMigration = async () => {
-//     if (!selectedNamespace || !selectedTable || !selectedBucket || !selectedScope || !selectedCollection) {
-//       setError('Please select all required fields before starting migration');
-//       return;
+//   const isTableSelected = (table) => {
+//     if (table === 'All') {
+//       return selectedTables.includes('All');
+//     }
+//     return selectedTables.includes('All') || selectedTables.includes(table);
+//   };
+
+//   const getTablesToDisplay = () => {
+//     return ['All', ...tables];
+//   };
+
+//   const migrateTablesBatch = async (tablesToMigrate, migrationId) => {
+//     const tableNames = tablesToMigrate.map((table) =>
+//       table.includes(':') ? table.split(':')[1] : table
+//     );
+
+//     const migrationData = {
+//       hbaseNamespace: selectedNamespace,
+//       hbaseTables: tableNames,
+//       couchbaseBucket: selectedBucket,
+//       couchbaseScope: selectedScope,
+//       couchbaseCollection: selectedCollection,
+//       migrationId: migrationId,
+//     };
+
+//     console.log('Sending batch migration request:', migrationData);
+
+//     const response = await fetch(`${API_BASE_URL}/api/migration/migrate`, {
+//       method: 'POST',
+//       headers: { 'Content-Type': 'application/json' },
+//       body: JSON.stringify(migrationData),
+//     });
+
+//     if (!response.ok) {
+//       const errorText = await response.text();
+//       throw new Error(`Batch migration failed: ${errorText}`);
 //     }
 
-//     setIsMigrating(true);
-//     setError('');
-//     setMigrationStatus('Starting migration process...');
-    
-//     // Show the progress bar and generate migration ID
-//     setShowProgressBar(true);
-//     setMigrationId(Date.now()); // Unique ID for this migration
+//     setCompletedTables(tableNames);
+//     setPendingTables([]);
+//     setCurrentMigratingTable('');
 
-//     try {
-//       // Remove namespace from table name if present (backend might expect just the table name)
-//       const tableName = selectedTable.includes(':') 
-//         ? selectedTable.split(':')[1] 
-//         : selectedTable;
+//     return response;
+//   };
+
+//   const migrateTablesSequentially = async (tablesToMigrate, migrationId) => {
+//     for (const selectedTable of tablesToMigrate) {
+//       const tableName = selectedTable.includes(':') ? selectedTable.split(':')[1] : selectedTable;
+
+//       setCurrentMigratingTable(tableName);
+//       setPendingTables((prev) => prev.filter((t) => t !== selectedTable));
 
 //       const migrationData = {
 //         hbaseNamespace: selectedNamespace,
-//         hbaseTable: tableName, // Use just the table name without namespace
+//         hbaseTable: tableName,
 //         couchbaseBucket: selectedBucket,
 //         couchbaseScope: selectedScope,
 //         couchbaseCollection: selectedCollection,
-//         migrationId: Date.now() // Send migration ID to backend
+//         migrationId: migrationId,
 //       };
 
-//       // Log the exact payload being sent
-//       console.log('Sending migration payload:', JSON.stringify(migrationData, null, 2));
-//       setMigrationStatus('Sending migration request to server...');
+//       console.log('Sending sequential migration request:', migrationData);
 
-//       const response = await fetch('http://localhost:8080/api/migration/migrate', {
+//       const response = await fetch(`${API_BASE_URL}/api/migration/migrate`, {
 //         method: 'POST',
-//         headers: { 
-//           'Content-Type': 'application/json',
-//           'Accept': 'application/json'
-//         },
-//         body: JSON.stringify(migrationData)
+//         headers: { 'Content-Type': 'application/json' },
+//         body: JSON.stringify(migrationData),
 //       });
-      
-//       // Store the response clone for error reading
-//       const responseClone = response.clone();
-      
-//       // Check if response is OK
+
 //       if (!response.ok) {
-//         // Try to get detailed error information from the response clone
-//         let errorDetails = `Server returned HTTP ${response.status} ${response.statusText}`;
-        
-//         try {
-//           // Try to parse the error response as JSON
-//           const serverError = await responseClone.json();
-//           console.error('Server error response (JSON):', serverError);
-//           errorDetails = serverError.message || serverError.error || JSON.stringify(serverError);
-//         } catch (jsonError) {
-//           try {
-//             // If JSON parsing fails, try to get text
-//             const errorText = await responseClone.text();
-//             console.error('Server error response (text):', errorText);
-//             if (errorText && errorText.trim() !== '') {
-//               errorDetails = errorText;
-//             }
-//           } catch (textError) {
-//             console.error('Could not parse error response:', textError);
-//           }
-//         }
-        
-//         throw new Error(errorDetails);
+//         const errorText = await response.text();
+//         throw new Error(`Migration failed for table ${tableName}: ${errorText}`);
 //       }
-      
-//       // Parse successful response
-//       const result = await response.json();
-//       console.log('Migration successful! Result:', result);
-//       setMigrationStatus('Migration completed successfully!');
-      
-//       // Notify parent component about successful migration
-//       if (onSettingsChange) {
-//         onSettingsChange({
-//           ...migrationData,
-//           migrationStatus: 'completed',
-//           result: result
-//         });
-//       }
-//     } catch (err) {
-//       // Handle different types of errors
-//       let errorMsg = 'Migration failed: ';
-      
-//       if (err.name === 'TypeError' && err.message.includes('Failed to fetch')) {
-//         errorMsg += 'Cannot connect to server. Please make sure the backend is running.';
-//       } else if (err.message.includes('NetworkError')) {
-//         errorMsg += 'Network error. Please check your connection.';
+
+//       setCompletedTables((prev) => [...prev, tableName]);
+//     }
+
+//     setCurrentMigratingTable('');
+//   };
+
+//   const startMigration = async () => {
+//     const tablesToMigrate = selectedTables.includes('All')
+//       ? tables
+//       : selectedTables.filter((t) => t !== 'All');
+
+//     if (
+//       !selectedNamespace ||
+//       tablesToMigrate.length === 0 ||
+//       !selectedBucket ||
+//       !selectedScope ||
+//       !selectedCollection
+//     ) {
+//       setError('Please select all required fields before starting migration');
+//       return;
+//     }
+
+//     setIsMigrating(true);
+//     setError('');
+//     setShowProgressBar(true);
+//     setCompletedTables([]);
+//     setPendingTables([...tablesToMigrate]);
+
+//     const thisMigrationId = Date.now();
+//     setMigrationId(thisMigrationId);
+
+//     try {
+//       // Change migrationMode here to 'sequential' if desired
+//       const migrationMode = 'batch';
+
+//       if (migrationMode === 'batch') {
+//         await migrateTablesBatch(tablesToMigrate, thisMigrationId);
 //       } else {
-//         errorMsg += err.message;
+//         await migrateTablesSequentially(tablesToMigrate, thisMigrationId);
 //       }
-      
-//       setError(errorMsg);
-//       setMigrationStatus('Migration failed');
-//       console.error('Migration error details:', err);
-      
-//       // Hide the progress bar on error
-//       setShowProgressBar(false);
-      
-//       // Notify parent component about failed migration
+
 //       if (onSettingsChange) {
 //         onSettingsChange({
 //           hbaseNamespace: selectedNamespace,
-//           hbaseTable: selectedTable,
+//           hbaseTables: tablesToMigrate,
+//           couchbaseBucket: selectedBucket,
+//           couchbaseScope: selectedScope,
+//           couchbaseCollection: selectedCollection,
+//           migrationStatus: 'completed',
+//           migrationMode: migrationMode,
+//         });
+//       }
+//     } catch (err) {
+//       setError(err.message);
+//       setCurrentMigratingTable('');
+
+//       if (onSettingsChange) {
+//         onSettingsChange({
+//           hbaseNamespace: selectedNamespace,
+//           hbaseTables: tablesToMigrate,
 //           couchbaseBucket: selectedBucket,
 //           couchbaseScope: selectedScope,
 //           couchbaseCollection: selectedCollection,
 //           migrationStatus: 'failed',
-//           error: err.message
+//           error: err.message,
+//           migrationMode: migrationMode,
 //         });
 //       }
 //     } finally {
@@ -767,90 +264,60 @@
 //     }
 //   };
 
-//   // Callback from progress bar when migration ends
 //   const handleMigrationEnd = (status) => {
-//     console.log('Migration ended with status:', status);
-//     setShowProgressBar(false);
-//     if (status === 'COMPLETED') {
-//       setMigrationStatus('Migration completed successfully!');
-//     } else if (status === 'ERROR') {
-//       setMigrationStatus('Migration failed');
+//     if (status === 'ERROR') {
 //       setError('Migration ended with error status.');
 //     }
 //   };
 
-//   // Update parent component with settings
-//   const updateMigrationSettings = () => {
-//     if (selectedNamespace && selectedTable && selectedBucket && selectedScope && selectedCollection) {
-//       const settings = {
-//         hbaseNamespace: selectedNamespace,
-//         hbaseTable: selectedTable,
-//         couchbaseBucket: selectedBucket,
-//         couchbaseScope: selectedScope,
-//         couchbaseCollection: selectedCollection
-//       };
-      
-//       if (onSettingsChange) {
-//         onSettingsChange(settings);
-//       }
-//     }
-//   };
-
-//   // Load initial data
 //   useEffect(() => {
 //     fetchNamespaces();
 //     fetchBuckets();
-//   }, []);
+//   }, [fetchNamespaces, fetchBuckets]);
 
-//   // Fetch tables when namespace changes
 //   useEffect(() => {
 //     if (selectedNamespace) {
 //       fetchTables();
+//     } else {
+//       setTables([]);
+//       setSelectedTables([]);
 //     }
-//   }, [selectedNamespace]);
+//   }, [selectedNamespace, fetchTables]);
 
-//   // Fetch scopes when bucket changes
 //   useEffect(() => {
 //     if (selectedBucket) {
 //       fetchScopes();
+//     } else {
+//       setScopes([]);
+//       setSelectedScope('');
 //     }
-//   }, [selectedBucket]);
+//   }, [selectedBucket, fetchScopes]);
 
-//   // Fetch collections when scope changes
 //   useEffect(() => {
 //     if (selectedScope) {
 //       fetchCollections();
+//     } else {
+//       setCollections([]);
+//       setSelectedCollection('');
 //     }
-//   }, [selectedScope]);
+//   }, [selectedScope, fetchCollections]);
 
-//   // Update settings when any selection changes
-//   useEffect(() => {
-//     updateMigrationSettings();
-//   }, [selectedNamespace, selectedTable, selectedBucket, selectedScope, selectedCollection]);
-
-//   // Handle namespace selection
 //   const handleNamespaceChange = (e) => {
 //     setSelectedNamespace(e.target.value);
+//     setSelectedTables([]);
 //   };
 
-//   // Handle table selection
-//   const handleTableChange = (e) => {
-//     const table = e.target.value;
-//     if (onTableSelect) {
-//       onTableSelect(table);
-//     }
-//   };
-
-//   // Clear error message
 //   const clearError = () => {
 //     setError('');
-//     setMigrationStatus('');
 //   };
+
+//   const tablesToDisplay = getTablesToDisplay();
+//   const tablesToMigrate = selectedTables.includes('All')
+//     ? tables
+//     : selectedTables.filter((t) => t !== 'All');
 
 //   return (
 //     <div className="migration-container">
-//       <h2>Migration Configuration</h2>
-      
 //       {error && (
 //         <div className="error-message">
 //           {error}
@@ -859,125 +326,143 @@
 //           </button>
 //         </div>
 //       )}
-      
-//       {migrationStatus && !error && (
-//         <div className={`migration-status ${migrationStatus.includes('failed') ? 'error' : 'success'}`}>
-//           {migrationStatus}
-//         </div>
-//       )}
-      
-//       {isLoading && <div className="loading">Loading data...</div>}
-      
+
 //       <div className="migration-panels">
-//         {/* Source: HBase Panel */}
+//         {/* Source: HBase */}
 //         <div className="panel source-panel">
 //           <h3>Source: HBase</h3>
-          
+
 //           <div className="form-group">
-//             <label htmlFor="namespace">Namespace:</label>
-//             <select 
-//               id="namespace"
-//               value={selectedNamespace} 
+//             <label>Namespace:</label>
+//             <select
+//               value={selectedNamespace}
 //               onChange={handleNamespaceChange}
 //               disabled={isLoading}
 //             >
 //               <option value="">Select Namespace</option>
 //               {namespaces.map((ns) => (
-//                 <option key={ns} value={ns}>{ns}</option>
+//                 <option key={ns} value={ns}>
+//                   {ns}
+//                 </option>
 //               ))}
 //             </select>
 //           </div>
-          
+
 //           <div className="form-group">
-//             <label htmlFor="table">Table:</label>
-//             <select 
-//               id="table"
-//               value={selectedTable} 
-//               onChange={handleTableChange}
-//               disabled={isLoading || !selectedNamespace}
-//             >
-//               <option value="">Select Table</option>
-//               {tables.map((table) => (
-//                 <option key={table} value={table}>{table}</option>
+//             <label>Select Tables:</label>
+//             <div className="tables-checkbox-container">
+//               {tablesToDisplay.map((table) => (
+//                 <div key={table} className="checkbox-item">
+//                   <label className="checkbox-label">
+//                     <input
+//                       type="checkbox"
+//                       checked={isTableSelected(table)}
+//                       onChange={(e) => handleTableCheckboxChange(table, e.target.checked)}
+//                       disabled={isLoading || !selectedNamespace}
+//                     />
+//                     <span className="checkmark"></span>
+//                     {table === 'All' ? 'All Tables' : table}
+//                   </label>
+//                 </div>
 //               ))}
-//             </select>
+//             </div>
+//             {tablesToMigrate.length > 0 && (
+//               <div className="selection-info">
+//                 {selectedTables.includes('All')
+//                   ? `All ${tables.length} tables selected`
+//                   : `${tablesToMigrate.length} table(s) selected`}
+//               </div>
+//             )}
 //           </div>
 //         </div>
-        
-//         {/* Target: Couchbase Panel */}
+
+//         {/* Target: Couchbase */}
 //         <div className="panel target-panel">
 //           <h3>Target: Couchbase</h3>
-          
+
 //           <div className="form-group">
-//             <label htmlFor="bucket">Bucket:</label>
-//             <select 
-//               id="bucket"
-//               value={selectedBucket} 
+//             <label>Bucket:</label>
+//             <select
+//               value={selectedBucket}
 //               onChange={(e) => setSelectedBucket(e.target.value)}
 //               disabled={isLoading}
 //             >
 //               <option value="">Select Bucket</option>
 //               {buckets.map((bucket) => (
-//                 <option key={bucket} value={bucket}>{bucket}</option>
+//                 <option key={bucket} value={bucket}>
+//                   {bucket}
+//                 </option>
 //               ))}
 //             </select>
 //           </div>
-          
+
 //           <div className="form-group">
-//             <label htmlFor="scope">Scope:</label>
-//             <select 
-//               id="scope"
-//               value={selectedScope} 
+//             <label>Scope:</label>
+//             <select
+//               value={selectedScope}
 //               onChange={(e) => setSelectedScope(e.target.value)}
 //               disabled={isLoading || !selectedBucket}
 //             >
 //               <option value="">Select Scope</option>
 //               {scopes.map((scope) => (
-//                 <option key={scope} value={scope}>{scope}</option>
+//                 <option key={scope} value={scope}>
+//                   {scope}
+//                 </option>
 //               ))}
 //             </select>
 //           </div>
-          
+
 //           <div className="form-group">
-//             <label htmlFor="collection">Collection:</label>
-//             <select 
-//               id="collection"
-//               value={selectedCollection} 
+//             <label>Collection:</label>
+//             <select
+//               value={selectedCollection}
 //               onChange={(e) => setSelectedCollection(e.target.value)}
 //               disabled={isLoading || !selectedScope}
 //             >
 //               <option value="">Select Collection</option>
 //               {collections.map((collection) => (
-//                 <option key={collection} value={collection}>{collection}</option>
+//                 <option key={collection} value={collection}>
+//                   {collection}
+//                 </option>
 //               ))}
 //             </select>
 //           </div>
 //         </div>
 //       </div>
-      
-//       {/* Start Migration Button */}
+
 //       <div className="migration-controls">
-//         <button 
-//           onClick={startMigration} 
-//           disabled={isMigrating || !selectedNamespace || !selectedTable || !selectedBucket || !selectedScope || !selectedCollection}
+//         <button
+//           onClick={startMigration}
+//           disabled={
+//             isMigrating ||
+//             !selectedNamespace ||
+//             tablesToMigrate.length === 0 ||
+//             !selectedBucket ||
+//             !selectedScope ||
+//             !selectedCollection
+//           }
 //           className="migration-button"
 //         >
-//           {isMigrating ? 'Migrating...' : 'Start Migration'}
+//           {isMigrating
+//             ? `Migrating ${tablesToMigrate.length} Table(s)...`
+//             : `Start Migration (${tablesToMigrate.length} Table(s))`}
 //         </button>
 //       </div>
-      
-//       {/* Progress Bar - shown only when migration starts */}
+
 //       {showProgressBar && (
-//         <HBaseProgressbar 
+//         <HBaseProgressbar
 //           showProgress={showProgressBar}
 //           migrationStarted={isMigrating}
 //           migrationId={migrationId}
 //           namespace={selectedNamespace}
-//           table={selectedTable}
 //           bucket={selectedBucket}
 //           scope={selectedScope}
 //           collection={selectedCollection}
 //           onMigrationEnd={handleMigrationEnd}
+//           completedTables={completedTables}
+//           pendingTables={pendingTables}
+//           currentTable={currentMigratingTable}
+//           migrationMode={migrationMode}
 //         />
 //       )}
 //     </div>
@@ -989,287 +474,309 @@
 
 
 
-// // new apis after new apis
-import React, { useState, useEffect } from 'react';
+// this is working fine for new backend code for refresh option
+import React, { useState, useEffect, useCallback } from 'react';
 import HBaseProgressbar from './HBaseProgressbar';
 import './HBaseMigration.css';
 
-const HBaseMigration = ({ onSettingsChange, onTableSelect, selectedTable }) => {
-  // State for HBase data
+const HBaseMigration = ({ onSettingsChange, onTableSelect }) => {
+  // HBase state
   const [namespaces, setNamespaces] = useState([]);
   const [tables, setTables] = useState([]);
   const [selectedNamespace, setSelectedNamespace] = useState('');
-  
-  // State for Couchbase data
+  const [selectedTables, setSelectedTables] = useState([]);
+
+  // Couchbase state
   const [buckets, setBuckets] = useState([]);
   const [scopes, setScopes] = useState([]);
   const [collections, setCollections] = useState([]);
   const [selectedBucket, setSelectedBucket] = useState('');
   const [selectedScope, setSelectedScope] = useState('');
   const [selectedCollection, setSelectedCollection] = useState('');
-  
-  // State for migration
+
+  // Migration state
   const [isLoading, setIsLoading] = useState(false);
   const [isMigrating, setIsMigrating] = useState(false);
-  const [migrationStatus, setMigrationStatus] = useState('');
   const [error, setError] = useState('');
-  
-  // State for progress tracking
+
   const [showProgressBar, setShowProgressBar] = useState(false);
   const [migrationId, setMigrationId] = useState(null);
+  const [currentMigratingTable, setCurrentMigratingTable] = useState('');
+  const [completedTables, setCompletedTables] = useState([]);
+  const [pendingTables, setPendingTables] = useState([]);
+  const [migrationMode, setMigrationMode] = useState('batch'); // 'batch' or 'sequential'
 
-  // API base URL
+  // Refresh states
+  const [refreshingNamespaces, setRefreshingNamespaces] = useState(false);
+  const [refreshingTables, setRefreshingTables] = useState(false);
+  const [refreshingBuckets, setRefreshingBuckets] = useState(false);
+  const [refreshingScopes, setRefreshingScopes] = useState(false);
+  const [refreshingCollections, setRefreshingCollections] = useState(false);
+
   const API_BASE_URL = 'http://localhost:8080';
 
-  // Fetch HBase namespaces
-  const fetchNamespaces = async () => {
-    setIsLoading(true);
+  const fetchNamespaces = useCallback(async (showLoading = true) => {
+    if (showLoading) setRefreshingNamespaces(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/migration/hbase/namespaces`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
+      const response = await fetch(`${API_BASE_URL}/api/migration/hbase/namespaces`);
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       setNamespaces(data);
     } catch (err) {
-      setError('Failed to fetch namespaces');
-      console.error('Fetch error:', err);
+      console.error('Failed to fetch namespaces:', err);
     } finally {
-      setIsLoading(false);
+      if (showLoading) setRefreshingNamespaces(false);
     }
-  };
+  }, [API_BASE_URL]);
 
-  // Fetch HBase tables
-  const fetchTables = async () => {
+  const fetchTables = useCallback(async (showLoading = true) => {
     if (!selectedNamespace) return;
-    
-    setIsLoading(true);
+    if (showLoading) setRefreshingTables(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/migration/hbase/tables`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
+      const response = await fetch(
+        `${API_BASE_URL}/api/migration/hbase/tables/${encodeURIComponent(selectedNamespace)}`
+      );
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       setTables(data);
     } catch (err) {
-      setError('Failed to fetch tables');
-      console.error('Fetch error:', err);
+      console.error('Failed to fetch tables:', err);
     } finally {
-      setIsLoading(false);
+      if (showLoading) setRefreshingTables(false);
     }
-  };
+  }, [API_BASE_URL, selectedNamespace]);
 
-  // Fetch Couchbase buckets
-  const fetchBuckets = async () => {
-    setIsLoading(true);
+  const fetchBuckets = useCallback(async (showLoading = true) => {
+    if (showLoading) setRefreshingBuckets(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/couchbase/buckets`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
+      const response = await fetch(`${API_BASE_URL}/api/couchbase/buckets`);
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       setBuckets(data);
     } catch (err) {
-      setError('Failed to fetch buckets');
-      console.error('Fetch error:', err);
+      console.error('Failed to fetch buckets:', err);
     } finally {
-      setIsLoading(false);
+      if (showLoading) setRefreshingBuckets(false);
     }
-  };
+  }, [API_BASE_URL]);
 
-  // Fetch Couchbase scopes - UPDATED to use query parameters
-  const fetchScopes = async () => {
+  const fetchScopes = useCallback(async (showLoading = true) => {
     if (!selectedBucket) return;
-    
-    setIsLoading(true);
+    if (showLoading) setRefreshingScopes(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/couchbase/scopes?bucket=${encodeURIComponent(selectedBucket)}`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
+      const response = await fetch(
+        `${API_BASE_URL}/api/couchbase/scopes?bucket=${encodeURIComponent(selectedBucket)}`
+      );
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       setScopes(data);
-      setSelectedScope('');
-      setCollections([]);
-      setSelectedCollection('');
     } catch (err) {
-      setError('Failed to fetch scopes');
-      console.error('Fetch error:', err);
+      console.error('Failed to fetch scopes:', err);
     } finally {
-      setIsLoading(false);
+      if (showLoading) setRefreshingScopes(false);
     }
-  };
+  }, [API_BASE_URL, selectedBucket]);
 
-  // Fetch Couchbase collections - UPDATED to use query parameters
-  const fetchCollections = async () => {
+  const fetchCollections = useCallback(async (showLoading = true) => {
     if (!selectedBucket || !selectedScope) return;
-    
-    setIsLoading(true);
+    if (showLoading) setRefreshingCollections(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/couchbase/collections?bucket=${encodeURIComponent(selectedBucket)}&scope=${encodeURIComponent(selectedScope)}`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
+      const response = await fetch(
+        `${API_BASE_URL}/api/couchbase/collections?bucket=${encodeURIComponent(selectedBucket)}&scope=${encodeURIComponent(selectedScope)}`
+      );
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       setCollections(data);
-      setSelectedCollection('');
     } catch (err) {
-      setError('Failed to fetch collections');
-      console.error('Fetch error:', err);
+      console.error('Failed to fetch collections:', err);
     } finally {
-      setIsLoading(false);
+      if (showLoading) setRefreshingCollections(false);
+    }
+  }, [API_BASE_URL, selectedBucket, selectedScope]);
+
+  // Auto-refresh functions
+  const refreshNamespaces = () => {
+    fetchNamespaces(true);
+  };
+
+  const refreshTables = () => {
+    if (selectedNamespace) {
+      fetchTables(true);
     }
   };
 
-  // Start Migration process with proper error handling
+  const refreshBuckets = () => {
+    fetchBuckets(true);
+  };
+
+  const refreshScopes = () => {
+    if (selectedBucket) {
+      fetchScopes(true);
+    }
+  };
+
+  const refreshCollections = () => {
+    if (selectedBucket && selectedScope) {
+      fetchCollections(true);
+    }
+  };
+
+  const handleTableCheckboxChange = (table, isChecked) => {
+    if (table === 'All') {
+      if (isChecked) {
+        setSelectedTables(['All', ...tables]);
+      } else {
+        setSelectedTables([]);
+      }
+    } else {
+      if (isChecked) {
+        setSelectedTables((prev) => [...prev, table]);
+      } else {
+        setSelectedTables((prev) => prev.filter((t) => t !== table && t !== 'All'));
+      }
+    }
+  };
+
+  const isTableSelected = (table) => {
+    if (table === 'All') {
+      return selectedTables.includes('All');
+    }
+    return selectedTables.includes('All') || selectedTables.includes(table);
+  };
+
+  const getTablesToDisplay = () => {
+    return ['All', ...tables];
+  };
+
+  const migrateTablesBatch = async (tablesToMigrate, migrationId) => {
+    const tableNames = tablesToMigrate.map((table) =>
+      table.includes(':') ? table.split(':')[1] : table
+    );
+
+    const migrationData = {
+      hbaseNamespace: selectedNamespace,
+      hbaseTables: tableNames,
+      couchbaseBucket: selectedBucket,
+      couchbaseScope: selectedScope,
+      couchbaseCollection: selectedCollection,
+      migrationId: migrationId,
+    };
+
+    console.log('Sending batch migration request:', migrationData);
+
+    const response = await fetch(`${API_BASE_URL}/api/migration/migrate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(migrationData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Batch migration failed: ${errorText}`);
+    }
+
+    setCompletedTables(tableNames);
+    setPendingTables([]);
+    setCurrentMigratingTable('');
+
+    return response;
+  };
+
+  const migrateTablesSequentially = async (tablesToMigrate, migrationId) => {
+    for (const selectedTable of tablesToMigrate) {
+      const tableName = selectedTable.includes(':') ? selectedTable.split(':')[1] : selectedTable;
+
+      setCurrentMigratingTable(tableName);
+      setPendingTables((prev) => prev.filter((t) => t !== selectedTable));
+
+      const migrationData = {
+        hbaseNamespace: selectedNamespace,
+        hbaseTable: tableName,
+        couchbaseBucket: selectedBucket,
+        couchbaseScope: selectedScope,
+        couchbaseCollection: selectedCollection,
+        migrationId: migrationId,
+      };
+
+      console.log('Sending sequential migration request:', migrationData);
+
+      const response = await fetch(`${API_BASE_URL}/api/migration/migrate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(migrationData),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Migration failed for table ${tableName}: ${errorText}`);
+      }
+
+      setCompletedTables((prev) => [...prev, tableName]);
+    }
+
+    setCurrentMigratingTable('');
+  };
+
   const startMigration = async () => {
-    if (!selectedNamespace || !selectedTable || !selectedBucket || !selectedScope || !selectedCollection) {
+    const tablesToMigrate = selectedTables.includes('All')
+      ? tables
+      : selectedTables.filter((t) => t !== 'All');
+
+    if (
+      !selectedNamespace ||
+      tablesToMigrate.length === 0 ||
+      !selectedBucket ||
+      !selectedScope ||
+      !selectedCollection
+    ) {
       setError('Please select all required fields before starting migration');
       return;
     }
 
     setIsMigrating(true);
     setError('');
-    setMigrationStatus('Starting migration process...');
-    
-    // Show the progress bar and generate migration ID
     setShowProgressBar(true);
-    setMigrationId(Date.now()); // Unique ID for this migration
+    setCompletedTables([]);
+    setPendingTables([...tablesToMigrate]);
+
+    const thisMigrationId = Date.now();
+    setMigrationId(thisMigrationId);
 
     try {
-      // Remove namespace from table name if present (backend might expect just the table name)
-      const tableName = selectedTable.includes(':') 
-        ? selectedTable.split(':')[1] 
-        : selectedTable;
+      // Change migrationMode here to 'sequential' if desired
+      const migrationMode = 'batch';
 
-      const migrationData = {
-        hbaseNamespace: selectedNamespace,
-        hbaseTable: tableName, // Use just the table name without namespace
-        couchbaseBucket: selectedBucket,
-        couchbaseScope: selectedScope,
-        couchbaseCollection: selectedCollection,
-        migrationId: Date.now() // Send migration ID to backend
-      };
-
-      // Log the exact payload being sent
-      console.log('Sending migration payload:', JSON.stringify(migrationData, null, 2));
-      setMigrationStatus('Sending migration request to server...');
-
-      const response = await fetch(`${API_BASE_URL}/api/migration/migrate`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify(migrationData)
-      });
-      
-      // Store the response clone for error reading
-      const responseClone = response.clone();
-      
-      // Check if response is OK
-      if (!response.ok) {
-        // Try to get detailed error information from the response clone
-        let errorDetails = `Server returned HTTP ${response.status} ${response.statusText}`;
-        
-        try {
-          // Try to parse the error response as JSON
-          const serverError = await responseClone.json();
-          console.error('Server error response (JSON):', serverError);
-          errorDetails = serverError.message || serverError.error || JSON.stringify(serverError);
-        } catch (jsonError) {
-          try {
-            // If JSON parsing fails, try to get text
-            const errorText = await responseClone.text();
-            console.error('Server error response (text):', errorText);
-            if (errorText && errorText.trim() !== '') {
-              errorDetails = errorText;
-            }
-          } catch (textError) {
-            console.error('Could not parse error response:', textError);
-          }
-        }
-        
-        throw new Error(errorDetails);
-      }
-      
-      // Parse successful response
-      const result = await response.json();
-      console.log('Migration successful! Result:', result);
-      setMigrationStatus('Migration completed successfully!');
-      
-      // Notify parent component about successful migration
-      if (onSettingsChange) {
-        onSettingsChange({
-          ...migrationData,
-          migrationStatus: 'completed',
-          result: result
-        });
-      }
-    } catch (err) {
-      // Handle different types of errors
-      let errorMsg = 'Migration failed: ';
-      
-      if (err.name === 'TypeError' && err.message.includes('Failed to fetch')) {
-        errorMsg += 'Cannot connect to server. Please make sure the backend is running.';
-      } else if (err.message.includes('NetworkError')) {
-        errorMsg += 'Network error. Please check your connection.';
+      if (migrationMode === 'batch') {
+        await migrateTablesBatch(tablesToMigrate, thisMigrationId);
       } else {
-        errorMsg += err.message;
+        await migrateTablesSequentially(tablesToMigrate, thisMigrationId);
       }
-      
-      setError(errorMsg);
-      setMigrationStatus('Migration failed');
-      console.error('Migration error details:', err);
-      
-      // Hide the progress bar on error
-      setShowProgressBar(false);
-      
-      // Notify parent component about failed migration
+
       if (onSettingsChange) {
         onSettingsChange({
           hbaseNamespace: selectedNamespace,
-          hbaseTable: selectedTable,
+          hbaseTables: tablesToMigrate,
+          couchbaseBucket: selectedBucket,
+          couchbaseScope: selectedScope,
+          couchbaseCollection: selectedCollection,
+          migrationStatus: 'completed',
+          migrationMode: migrationMode,
+        });
+      }
+    } catch (err) {
+      setError(err.message);
+      setCurrentMigratingTable('');
+
+      if (onSettingsChange) {
+        onSettingsChange({
+          hbaseNamespace: selectedNamespace,
+          hbaseTables: tablesToMigrate,
           couchbaseBucket: selectedBucket,
           couchbaseScope: selectedScope,
           couchbaseCollection: selectedCollection,
           migrationStatus: 'failed',
-          error: err.message
+          error: err.message,
+          migrationMode: migrationMode,
         });
       }
     } finally {
@@ -1277,90 +784,73 @@ const HBaseMigration = ({ onSettingsChange, onTableSelect, selectedTable }) => {
     }
   };
 
-  // Callback from progress bar when migration ends
   const handleMigrationEnd = (status) => {
-    console.log('Migration ended with status:', status);
-    setShowProgressBar(false);
-    if (status === 'COMPLETED') {
-      setMigrationStatus('Migration completed successfully!');
-    } else if (status === 'ERROR') {
-      setMigrationStatus('Migration failed');
+    if (status === 'ERROR') {
       setError('Migration ended with error status.');
     }
   };
 
-  // Update parent component with settings
-  const updateMigrationSettings = () => {
-    if (selectedNamespace && selectedTable && selectedBucket && selectedScope && selectedCollection) {
-      const settings = {
-        hbaseNamespace: selectedNamespace,
-        hbaseTable: selectedTable,
-        couchbaseBucket: selectedBucket,
-        couchbaseScope: selectedScope,
-        couchbaseCollection: selectedCollection
-      };
-      
-      if (onSettingsChange) {
-        onSettingsChange(settings);
-      }
-    }
-  };
-
-  // Load initial data
+  // Auto-refresh effect
   useEffect(() => {
-    fetchNamespaces();
-    fetchBuckets();
-  }, []);
+    // Initial load
+    fetchNamespaces(false);
+    fetchBuckets(false);
 
-  // Fetch tables when namespace changes
+    // Set up auto-refresh interval (every 30 seconds)
+    const interval = setInterval(() => {
+      fetchNamespaces(false);
+      if (selectedNamespace) fetchTables(false);
+      fetchBuckets(false);
+      if (selectedBucket) fetchScopes(false);
+      if (selectedBucket && selectedScope) fetchCollections(false);
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, [fetchNamespaces, fetchBuckets, fetchTables, fetchScopes, fetchCollections, selectedNamespace, selectedBucket, selectedScope]);
+
   useEffect(() => {
     if (selectedNamespace) {
-      fetchTables();
+      fetchTables(false);
+    } else {
+      setTables([]);
+      setSelectedTables([]);
     }
-  }, [selectedNamespace]);
+  }, [selectedNamespace, fetchTables]);
 
-  // Fetch scopes when bucket changes
   useEffect(() => {
     if (selectedBucket) {
-      fetchScopes();
+      fetchScopes(false);
+    } else {
+      setScopes([]);
+      setSelectedScope('');
     }
-  }, [selectedBucket]);
+  }, [selectedBucket, fetchScopes]);
 
-  // Fetch collections when scope changes
   useEffect(() => {
     if (selectedScope) {
-      fetchCollections();
+      fetchCollections(false);
+    } else {
+      setCollections([]);
+      setSelectedCollection('');
     }
-  }, [selectedScope]);
+  }, [selectedScope, fetchCollections]);
 
-  // Update settings when any selection changes
-  useEffect(() => {
-    updateMigrationSettings();
-  }, [selectedNamespace, selectedTable, selectedBucket, selectedScope, selectedCollection]);
-
-  // Handle namespace selection
   const handleNamespaceChange = (e) => {
     setSelectedNamespace(e.target.value);
+    setSelectedTables([]);
   };
 
-  // Handle table selection
-  const handleTableChange = (e) => {
-    const table = e.target.value;
-    if (onTableSelect) {
-      onTableSelect(table);
-    }
-  };
-
-  // Clear error message
   const clearError = () => {
     setError('');
-    setMigrationStatus('');
   };
+
+  const tablesToDisplay = getTablesToDisplay();
+  const tablesToMigrate = selectedTables.includes('All')
+    ? tables
+    : selectedTables.filter((t) => t !== 'All');
 
   return (
     <div className="migration-container">
-      <h2>Migration Configuration</h2>
-      
       {error && (
         <div className="error-message">
           {error}
@@ -1369,125 +859,199 @@ const HBaseMigration = ({ onSettingsChange, onTableSelect, selectedTable }) => {
           </button>
         </div>
       )}
-      
-      {migrationStatus && !error && (
-        <div className={`migration-status ${migrationStatus.includes('failed') ? 'error' : 'success'}`}>
-          {migrationStatus}
-        </div>
-      )}
-      
-      {isLoading && <div className="loading">Loading data...</div>}
-      
+
       <div className="migration-panels">
-        {/* Source: HBase Panel */}
+        {/* Source: HBase */}
         <div className="panel source-panel">
-          <h3>Source: HBase</h3>
-          
-          <div className="form-group">
-            <label htmlFor="namespace">Namespace:</label>
-            <select 
-              id="namespace"
-              value={selectedNamespace} 
-              onChange={handleNamespaceChange}
-              disabled={isLoading}
+          <div className="panel-header">
+            <h3>Source: HBase</h3>
+            {/* <button 
+              onClick={refreshNamespaces} 
+              disabled={refreshingNamespaces}
+              className="refresh-btn"
+              title="Refresh namespaces"
             >
-              <option value="">Select Namespace</option>
-              {namespaces.map((ns) => (
-                <option key={ns} value={ns}>{ns}</option>
-              ))}
-            </select>
+              {refreshingNamespaces ? '🔄' : '↻'}
+            </button> */}
           </div>
-          
+
           <div className="form-group">
-            <label htmlFor="table">Table:</label>
-            <select 
-              id="table"
-              value={selectedTable} 
-              onChange={handleTableChange}
-              disabled={isLoading || !selectedNamespace}
-            >
-              <option value="">Select Table</option>
-              {tables.map((table) => (
-                <option key={table} value={table}>{table}</option>
+            <label>Namespace:</label>
+            <div className="select-with-refresh">
+              <select
+                value={selectedNamespace}
+                onChange={handleNamespaceChange}
+                disabled={isLoading}
+              >
+                <option value="">Select Namespace</option>
+                {namespaces.map((ns) => (
+                  <option key={ns} value={ns}>
+                    {ns}
+                  </option>
+                ))}
+              </select>
+              {/* {selectedNamespace && (
+                <button 
+                  onClick={refreshTables} 
+                  disabled={refreshingTables}
+                  className="refresh-btn small"
+                  title="Refresh tables"
+                >
+                  {refreshingTables ? '🔄' : '↻'}
+                </button>
+              )} */}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label>Select Tables:</label>
+            <div className="tables-checkbox-container">
+              {tablesToDisplay.map((table) => (
+                <div key={table} className="checkbox-item">
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={isTableSelected(table)}
+                      onChange={(e) => handleTableCheckboxChange(table, e.target.checked)}
+                      disabled={isLoading || !selectedNamespace}
+                    />
+                    <span className="checkmark"></span>
+                    {table === 'All' ? 'All Tables' : table}
+                  </label>
+                </div>
               ))}
-            </select>
+            </div>
+            {tablesToMigrate.length > 0 && (
+              <div className="selection-info">
+                {selectedTables.includes('All')
+                  ? `All ${tables.length} tables selected`
+                  : `${tablesToMigrate.length} table(s) selected`}
+              </div>
+            )}
           </div>
         </div>
-        
-        {/* Target: Couchbase Panel */}
+
+        {/* Target: Couchbase */}
         <div className="panel target-panel">
-          <h3>Target: Couchbase</h3>
-          
-          <div className="form-group">
-            <label htmlFor="bucket">Bucket:</label>
-            <select 
-              id="bucket"
-              value={selectedBucket} 
-              onChange={(e) => setSelectedBucket(e.target.value)}
-              disabled={isLoading}
+          <div className="panel-header">
+            <h3>Target: Couchbase</h3>
+            {/* <button 
+              onClick={refreshBuckets} 
+              disabled={refreshingBuckets}
+              className="refresh-btn"
+              title="Refresh buckets"
             >
-              <option value="">Select Bucket</option>
-              {buckets.map((bucket) => (
-                <option key={bucket} value={bucket}>{bucket}</option>
-              ))}
-            </select>
+              {refreshingBuckets ? '🔄' : '↻'}
+            </button> */}
           </div>
-          
+
           <div className="form-group">
-            <label htmlFor="scope">Scope:</label>
-            <select 
-              id="scope"
-              value={selectedScope} 
-              onChange={(e) => setSelectedScope(e.target.value)}
-              disabled={isLoading || !selectedBucket}
-            >
-              <option value="">Select Scope</option>
-              {scopes.map((scope) => (
-                <option key={scope} value={scope}>{scope}</option>
-              ))}
-            </select>
+            <label>Bucket:</label>
+            <div className="select-with-refresh">
+              <select
+                value={selectedBucket}
+                onChange={(e) => setSelectedBucket(e.target.value)}
+                disabled={isLoading}
+              >
+                <option value="">Select Bucket</option>
+                {buckets.map((bucket) => (
+                  <option key={bucket} value={bucket}>
+                    {bucket}
+                  </option>
+                ))}
+              </select>
+              {/* {selectedBucket && (
+                <button 
+                  onClick={refreshScopes} 
+                  disabled={refreshingScopes}
+                  className="refresh-btn small"
+                  title="Refresh scopes"
+                >
+                  {refreshingScopes ? '🔄' : '↻'}
+                </button>
+              )} */}
+            </div>
           </div>
-          
+
           <div className="form-group">
-            <label htmlFor="collection">Collection:</label>
-            <select 
-              id="collection"
-              value={selectedCollection} 
+            <label>Scope:</label>
+            <div className="select-with-refresh">
+              <select
+                value={selectedScope}
+                onChange={(e) => setSelectedScope(e.target.value)}
+                disabled={isLoading || !selectedBucket}
+              >
+                <option value="">Select Scope</option>
+                {scopes.map((scope) => (
+                  <option key={scope} value={scope}>
+                    {scope}
+                  </option>
+                ))}
+              </select>
+              {/* {selectedScope && (
+                <button 
+                  onClick={refreshCollections} 
+                  disabled={refreshingCollections}
+                  className="refresh-btn small"
+                  title="Refresh collections"
+                >
+                  {refreshingCollections ? '🔄' : '↻'}
+                </button>
+              )} */}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label>Collection:</label>
+            <select
+              value={selectedCollection}
               onChange={(e) => setSelectedCollection(e.target.value)}
               disabled={isLoading || !selectedScope}
             >
               <option value="">Select Collection</option>
               {collections.map((collection) => (
-                <option key={collection} value={collection}>{collection}</option>
+                <option key={collection} value={collection}>
+                  {collection}
+                </option>
               ))}
             </select>
           </div>
         </div>
       </div>
-      
-      {/* Start Migration Button */}
+
       <div className="migration-controls">
-        <button 
-          onClick={startMigration} 
-          disabled={isMigrating || !selectedNamespace || !selectedTable || !selectedBucket || !selectedScope || !selectedCollection}
+        <button
+          onClick={startMigration}
+          disabled={
+            isMigrating ||
+            !selectedNamespace ||
+            tablesToMigrate.length === 0 ||
+            !selectedBucket ||
+            !selectedScope ||
+            !selectedCollection
+          }
           className="migration-button"
         >
-          {isMigrating ? 'Migrating...' : 'Start Migration'}
+          {isMigrating
+            ? `Migrating ${tablesToMigrate.length} Table(s)...`
+            : `Start Migration (${tablesToMigrate.length} Table(s))`}
         </button>
       </div>
-      
-      {/* Progress Bar - shown only when migration starts */}
+
       {showProgressBar && (
-        <HBaseProgressbar 
+        <HBaseProgressbar
           showProgress={showProgressBar}
           migrationStarted={isMigrating}
           migrationId={migrationId}
           namespace={selectedNamespace}
-          table={selectedTable}
           bucket={selectedBucket}
           scope={selectedScope}
           collection={selectedCollection}
           onMigrationEnd={handleMigrationEnd}
+          completedTables={completedTables}
+          pendingTables={pendingTables}
+          currentTable={currentMigratingTable}
+          migrationMode={migrationMode}
         />
       )}
     </div>
@@ -1495,3 +1059,4 @@ const HBaseMigration = ({ onSettingsChange, onTableSelect, selectedTable }) => {
 };
 
 export default HBaseMigration;
+

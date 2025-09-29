@@ -1,27 +1,25 @@
-
-
 import React, { useState } from "react";
- const GemfireConnection = ({ onConnected }) => {
+ 
+const GeodeConnection = ({ onConnected }) => {
   const [locators, setLocators] = useState("");
-  const [poolName, setPoolName] = useState("");
   const [message, setMessage] = useState("");
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(false);
- const connectToGemfire = async () => {
+ 
+  const connectToGeode = async () => {
     setLoading(true);
-    setMessage("Connecting....");
+    setMessage("Connecting...");
     try {
       const payload = {
         locators: locators
           .split(",")
           .map((l) => l.trim().replace(/\[|\]/g, ""))
           .filter(Boolean),
-        poolName: poolName.trim(),
       };
  
       console.log("Request Payload:", payload);
  
-      const res = await fetch("http://localhost:8080/api/geode/geode/connect", {
+      const res = await fetch("http://localhost:8080/api/geode/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -31,7 +29,7 @@ import React, { useState } from "react";
       const data = await res.json();
       console.log("Backend Response:", data);
  
-      const success = data.connected === true;
+      const success = data.status === "SUCCESS";
       setConnected(success);
       setMessage(data.message || (success ? "Connected" : "Connection failed"));
  
@@ -49,34 +47,22 @@ import React, { useState } from "react";
   return (
     <div>
       <div style={{ marginBottom: "10px" }}>
-        <label><strong>Gemfire Locators (comma-separated):</strong></label>
+        <label><strong>Geode Locators :</strong></label>
         <input
           type="text"
-          placeholder="locator port"
+          placeholder="e.g. localhost:10334"
           value={locators}
           onChange={(e) => setLocators(e.target.value)}
           style={{ display: "block", width: "100%", marginTop: 6 }}
         />
       </div>
  
-      <div style={{ marginBottom: "10px" }}>
-        <label><strong>Pool Name:</strong></label>
-        <input
-          type="text"
-          placeholder="pool name"
-          value={poolName}
-          onChange={(e) => setPoolName(e.target.value)}
-          style={{ display: "block", width: "100%", marginTop: 6 }}
-        />
-      </div>
- 
-    <button
-        onClick={connectToGemfire}
-        disabled={loading || connected || !locators.trim() || !poolName.trim()}
-    >
+      <button
+        onClick={connectToGeode}
+        disabled={loading || connected || !locators.trim()}
+      >
         {loading ? "Connecting..." : connected ? "Connected" : "Connect"}
-    </button>
- 
+      </button>
  
       {message && (
         <p style={{ marginTop: 12, color: connected ? "green" : "red" }}>
@@ -87,5 +73,4 @@ import React, { useState } from "react";
   );
 };
  
-export default GemfireConnection;
- 
+export default GeodeConnection;
