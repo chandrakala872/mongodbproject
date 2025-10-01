@@ -356,7 +356,7 @@ const HbaseCouchbasedetails = ({ onCouchConnected }) => {
         />
       </div>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <button
+        {/* <button
           onClick={handleConnect}
           disabled={connected || loading}
           style={{
@@ -372,7 +372,26 @@ const HbaseCouchbasedetails = ({ onCouchConnected }) => {
           }}
         >
           {loading ? "Connecting..." : "Connect to Couchbase"}
-        </button>
+        </button> */}
+
+
+        <button
+  onClick={handleConnect}
+  disabled={connected || loading}
+  style={{
+    padding: '12px 24px',
+    fontSize: '16px',
+    backgroundColor: connected ? '#28a745' : '#007bff', // Green when connected
+    color: 'white',
+    border: 'none',
+    borderRadius: '6px',
+    cursor: connected || loading ? 'not-allowed' : 'pointer',
+    opacity: connected || loading ? 0.6 : 1,
+    transition: 'all 0.3s ease'
+  }}
+>
+  {loading ? "Connecting..." : connected ? "Connected to Couchbase" : "Connect to Couchbase"}
+</button>
       </div>
       {error && (
         <div style={{ color: 'red', marginTop: '10px' }}>

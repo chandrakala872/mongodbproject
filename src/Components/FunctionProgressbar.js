@@ -58,7 +58,7 @@ const FunctionProgressBar = () => {
   return (
     <div style={{
       width: '100%',
-      maxWidth: '600px',
+      maxWidth: '1200px',
       margin: '30px auto',
       padding: '20px',
       border: '1px solid #ddd',

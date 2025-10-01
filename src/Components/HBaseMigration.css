@@ -370,6 +370,8 @@
 }
 .form-group {
   margin-bottom: 22px;
+  /* background-color: white; */
+   
 }
 
 .form-group label {
@@ -406,7 +408,7 @@
   border: 1px solid #cbd5e0;
   border-radius: 6px;
   padding: 15px;
-  background-color: #f8fafc;
+  background-color: white;
   max-height: 250px;
   overflow-y: auto;
   margin-top: 5px;
@@ -452,7 +454,7 @@
 .selection-info {
   margin-top: 15px;
   padding: 10px;
-  background-color: #edf2f7;
+  background-color: #ffffff;
   border-radius: 4px;
   text-align: center;
   font-size: 14px;
@@ -466,7 +468,7 @@
 }
 
 .tables-checkbox-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  /* background: #f1f1f1; */
   border-radius: 3px;
 }
 

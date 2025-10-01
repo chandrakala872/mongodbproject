@@ -1459,7 +1459,7 @@
 
 
 
-//it is working correctly when user click on the start migration button red color like coming in ui but migrating multiple times with correct details 
+// last updated code  
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
@@ -2082,7 +2082,7 @@ const HBaseProgressbar = ({
       {(currentTableCompleted || showStats || isActuallyCompleted) && (
         <div style={styles.progressStats}>
           <div style={styles.sectionHeading}>
-            Migration Complete - {table}
+             {table}
             {progressData.status === 'COMPLETED_WITH_ERRORS' && ' (With Errors)'}
           </div>
           <div style={styles.statsGrid}>
@@ -2093,19 +2093,19 @@ const HBaseProgressbar = ({
               </div> */}
             {/* </div> */}
             <div style={styles.statCard}>
-              <div style={styles.statLabel}>Total Documents:</div>
+              <div style={styles.statLabel}>DOCUMENTS TRANSFERRED:</div>
               <div style={styles.statNumber}>
                 {displayTotal.toLocaleString()}
               </div>
             </div>
             <div style={styles.statCard}>
-              <div style={styles.statLabel}>Time Taken:</div>
+              <div style={styles.statLabel}>TIME TAKEN:</div>
               <div style={styles.statNumber}>
                 {formatDuration(displayTime)}
               </div>
             </div>
             <div style={styles.statCard}>
-              <div style={styles.statLabel}>Speed:</div>
+              <div style={styles.statLabel}>SPEED:</div>
               <div style={styles.statNumber}>
                 {progressData.speed > 0 ? `${progressData.speed.toLocaleString()}/s` : '--'}
               </div>
@@ -2155,14 +2155,14 @@ const styles = {
   },
   heading: {
     fontSize: '24px',
-    fontWeight: 'bold',
+    // fontWeight: 'bold',
     color: '#333',
     marginBottom: '10px'
   },
   migrationId: {
     fontSize: '12px',
     color: '#666',
-    fontFamily: 'monospace',
+    fontFamily: 'sans-serif',
     marginTop: '5px'
   },
   subHeading: {
@@ -2181,13 +2181,13 @@ const styles = {
     padding: '10px',
     margin: '5px 0',
     backgroundColor: '#f8f9fa',
-    borderRadius: '6px',
+    borderRadius: '60px',
     display: 'block'
   },
   inProgressStatus: {
     fontSize: '18px',
-    fontWeight: 'bold',
-    color: '#000000',
+    // fontWeight: 'bold',
+    // color: '#000000',
     padding: '10px',
     margin: '5px 0',
     backgroundColor: '#f8f9fa',
@@ -2196,7 +2196,7 @@ const styles = {
   },
   waitingStatus: {
     fontSize: '18px',
-    fontWeight: 'bold',
+    // fontWeight: 'bold',
     color: '#FF9800',
     padding: '10px',
     margin: '5px 0',
@@ -2208,7 +2208,7 @@ const styles = {
     fontSize: '14px',
     color: '#666',
     marginTop: '5px',
-    fontFamily: 'monospace'
+    fontFamily: 'sans-serif'
   },
   progressSection: {
     marginBottom: '25px'
@@ -2216,7 +2216,9 @@ const styles = {
   progressBarContainer: {
     width: '100%',
     backgroundColor: '#e0e0e0',
-    borderRadius: '10px',
+
+    // changed this 
+    borderRadius: '90px',
     marginBottom: '10px',
     height: '35px',
     overflow: 'hidden'
@@ -2229,15 +2231,15 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     color: 'white',
-    fontWeight: 'bold',
+    // fontWeight: 'bold',
     fontSize: '14px',
     minWidth: '60px'
   },
   progressInfo: {
     fontSize: '18px',
-    fontWeight: 'bold',
-    color: '#333',
-    fontFamily: 'monospace',
+    // fontWeight: 'bold',
+     color: '#333',
+    fontFamily: 'sans-serif',
     textAlign: 'center'
   },
   progressStats: {
@@ -2245,7 +2247,7 @@ const styles = {
     padding: '20px',
     backgroundColor: '#f8f9fa',
     borderRadius: '8px',
-    border: '2px solid #4CAF50'
+    // border: '2px solid black'
   },
   sectionHeading: {
     fontSize: '18px',
@@ -2276,7 +2278,7 @@ const styles = {
     fontSize: '18px',
     fontWeight: 'bold',
     color: '#333',
-    fontFamily: 'monospace'
+    fontFamily: 'sans-serif'
   },
   connectionStatus: {
     marginTop: '10px',
@@ -2298,6 +2300,832 @@ export default HBaseProgressbar;
 
 
 
-// latest code with multiple migrations working as expected 
+// in these code all are in progress and if one table is completed it is showing done
+
+// import React, { useState, useEffect, useRef, useCallback } from 'react';
+// import SockJS from 'sockjs-client';
+// import { Client } from '@stomp/stompjs';
+
+// const WS_CONFIG = {
+//   url: 'http://localhost:8080/ws-migration',
+//   reconnectDelay: 5000,
+//   heartbeatIncoming: 4000,
+//   heartbeatOutgoing: 4000,
+// };
+
+// const HBaseProgressbar = ({
+//   showProgress,
+//   migrationStarted,
+//   migrationId,
+//   namespace,
+//   table,
+//   bucket,
+//   scope,
+//   collection,
+//   onMigrationEnd,
+//   completedTables = [],
+//   pendingTables = []
+// }) => {
+//   const [progressData, setProgressData] = useState({
+//     transferred: 0,
+//     currentTotal: 0,
+//     originalTotal: 0,
+//     status: 'NOT_STARTED',
+//     speed: 0,
+//     durationMs: 0
+//   });
+//   const [connected, setConnected] = useState(false);
+//   const [error, setError] = useState(null);
+//   const [currentTableCompleted, setCurrentTableCompleted] = useState(false);
+//   const [allTablesCompleted, setAllTablesCompleted] = useState(false);
+//   const [showStats, setShowStats] = useState(false);
+//   const [currentStatusMessage, setCurrentStatusMessage] = useState('');
+  
+//   // NEW: Track individual table completion based on progress percentage
+//   const [tableCompletionState, setTableCompletionState] = useState({});
+  
+//   // Your table data with row counts
+//   const tablesData = useRef({
+//     'banking_accounts': 250000,
+//     'banking_audit_logs': 200000,
+//     'banking_branches': 17000,
+//     'banking_customers': 166700,
+//     'banking_products': 33000,
+//     'banking_transactions': 333300
+//   });
+
+//   // Calculate when each table should "complete" based on total progress
+//   const calculateTableCompletion = useCallback((currentTransferred, totalRows) => {
+//     if (totalRows === 0) return {};
+    
+//     const completionState = {};
+//     let accumulatedProgress = 0;
+    
+//     // Calculate completion based on each table's percentage of total data
+//     Object.entries(tablesData.current).forEach(([tableName, rowCount]) => {
+//       const tablePercentage = (rowCount / totalRows) * 100;
+//       const progressPercentage = (currentTransferred / totalRows) * 100;
+      
+//       // Table is considered "completed" when progress passes its data percentage
+//       const isCompleted = progressPercentage >= (accumulatedProgress + tablePercentage);
+//       completionState[tableName] = isCompleted;
+      
+//       accumulatedProgress += tablePercentage;
+//     });
+    
+//     return completionState;
+//   }, []);
+
+//   // Update table completion state when progress changes
+//   useEffect(() => {
+//     if (progressData.currentTotal > 0 && progressData.transferred > 0) {
+//       const newCompletionState = calculateTableCompletion(
+//         progressData.transferred, 
+//         progressData.currentTotal
+//       );
+//       setTableCompletionState(newCompletionState);
+//     }
+//   }, [progressData.transferred, progressData.currentTotal, calculateTableCompletion]);
+
+//   // Refs for instant updates and message tracking
+//   const progressRef = useRef(progressData);
+//   const lastMessageRef = useRef(null);
+//   const clientRef = useRef(null);
+//   const hasNotifiedCompletion = useRef(false);
+//   const currentTableStartTimeRef = useRef(null);
+//   const lastUpdateTimeRef = useRef(0);
+//   const updateTimeoutRef = useRef(null);
+//   const lastTransferredRef = useRef(0);
+//   const isUpdatingRef = useRef(false);
+//   const hasShownStartingMessage = useRef(false);
+//   const hasShownInProgressMessage = useRef(false);
+//   const migrationSessionRef = useRef(null);
+
+//   // Format time as MILLISECONDS only
+//   const formatDuration = (ms) => {
+//     if (!ms || ms === 0) return '0ms';
+//     return `${ms}ms`;
+//   };
+
+//   // Safe number conversion
+//   const safeNumber = useCallback((val) => {
+//     if (val === null || val === undefined) return 0;
+//     if (typeof val === 'string') {
+//       const noComma = val.replace(/,/g, '');
+//       const parsed = parseInt(noComma, 10);
+//       return isNaN(parsed) ? 0 : parsed;
+//     }
+//     if (typeof val === 'number') {
+//       return val;
+//     }
+//     return 0;
+//   }, []);
+
+//   // NEW: Get status message for each table based on completion state
+//   const getTableStatusMessage = (tableName, rowCount) => {
+//     const isCompleted = tableCompletionState[tableName];
+    
+//     if (isCompleted) {
+//       return `✅ ${tableName} to ${collection} migration done - ${rowCount.toLocaleString()} rows`;
+//     } else {
+//       return `⏳ ${tableName} to ${collection} migration in progress...`;
+//     }
+//   };
+
+//   // NEW: Render all table statuses
+//   const renderAllTableStatuses = () => {
+//     return Object.entries(tablesData.current).map(([tableName, rowCount]) => (
+//       <div 
+//         key={tableName} 
+//         style={tableCompletionState[tableName] ? styles.completedStatus : styles.inProgressStatus}
+//       >
+//         {getTableStatusMessage(tableName, rowCount)}
+//       </div>
+//     ));
+//   };
+
+//   // Update status message based on current state
+//   const updateStatusMessage = useCallback((status, transferred, total) => {
+//     if (!table) return;
+
+//     const isTableDone = status === 'COMPLETED' || status === 'COMPLETED_WITH_ERRORS';
+//     const isInProgress = status === 'IN_PROGRESS' || (transferred > 0 && transferred < total);
+//     const isStarting = status === 'NOT_STARTED' && transferred === 0;
+
+//     if (isTableDone) {
+//       setCurrentStatusMessage(`All tables to ${collection} migration done✅`);
+//       hasShownStartingMessage.current = false;
+//       hasShownInProgressMessage.current = false;
+//     } else if (isInProgress && !hasShownInProgressMessage.current) {
+//       setCurrentStatusMessage(`Migrating all tables to ${collection}... ⏳`);
+//       hasShownInProgressMessage.current = true;
+//     } else if (isStarting && !hasShownStartingMessage.current && migrationStarted) {
+//       setCurrentStatusMessage(`Starting migration for all tables to ${collection}... 🔄`);
+//       hasShownStartingMessage.current = true;
+//     }
+//   }, [table, collection, migrationStarted]);
+
+//   // Stable UI update without blinking
+//   const stableUIUpdate = useCallback((newData) => {
+//     if (isUpdatingRef.current) return;
+    
+//     isUpdatingRef.current = true;
+    
+//     progressRef.current = newData;
+//     lastMessageRef.current = newData;
+    
+//     setProgressData(newData);
+    
+//     // Update status message
+//     updateStatusMessage(newData.status, newData.transferred, newData.currentTotal);
+    
+//     lastUpdateTimeRef.current = Date.now();
+    
+//     setTimeout(() => {
+//       isUpdatingRef.current = false;
+//     }, 100);
+//   }, [updateStatusMessage]);
+
+//   // Enhanced message parsing with safe number conversion
+//   const parseProgressMessage = useCallback((message) => {
+//     try {
+//       console.log('Raw WebSocket message:', message);
+      
+//       let parsedData;
+      
+//       if (typeof message === 'string' && message.trim().startsWith('{')) {
+//         try {
+//           parsedData = JSON.parse(message);
+//         } catch (e) {
+//           return parseTextMessage(message);
+//         }
+//       } else if (typeof message === 'object') {
+//         parsedData = message;
+//       } else {
+//         return parseTextMessage(message);
+//       }
+      
+//       const transferred = safeNumber(parsedData.transferred || parsedData.migratedCount || parsedData.processed || 0);
+//       const total = safeNumber(parsedData.total || parsedData.totalCount || parsedData.currentTotal || parsedData.expected || 0);
+//       const originalTotal = safeNumber(parsedData.originalTotal || total);
+      
+//       let status = 'UNKNOWN';
+//       const statusStr = (parsedData.status || '').toUpperCase();
+      
+//       if (statusStr.includes('COMPLETED') || statusStr.includes('FINISHED') || statusStr.includes('DONE')) {
+//         status = 'COMPLETED';
+//       } else if (statusStr.includes('COMPLETED_WITH_ERRORS')) {
+//         status = 'COMPLETED_WITH_ERRORS';
+//       } else if (statusStr.includes('ACTIVE') || statusStr.includes('IN_PROGRESS') || statusStr.includes('STARTING') || statusStr.includes('PROCESSING')) {
+//         status = 'IN_PROGRESS';
+//       } else if (statusStr.includes('ERROR') || statusStr.includes('FAILED')) {
+//         status = 'ERROR';
+//       } else if (transferred > 0 && transferred < total) {
+//         status = 'IN_PROGRESS';
+//       } else if (transferred >= total && total > 0) {
+//         status = 'COMPLETED';
+//       } else {
+//         status = 'NOT_STARTED';
+//       }
+      
+//       const durationMs = safeNumber(parsedData.durationMs || parsedData.timeTaken || parsedData.timeElapsed || 0);
+      
+//       let speed = safeNumber(parsedData.speed || parsedData.rate || 0);
+//       if (speed === 0 && durationMs > 0 && transferred > 0) {
+//         speed = Math.round((transferred * 1000) / durationMs);
+//       }
+      
+//       return {
+//         transferred,
+//         currentTotal: total,
+//         originalTotal,
+//         status,
+//         speed,
+//         durationMs
+//       };
+//     } catch (error) {
+//       console.error('Error parsing message:', error);
+//       return parseTextMessage(message);
+//     }
+//   }, [safeNumber]);
+
+//   // Text message parsing with safe number conversion
+//   const parseTextMessage = useCallback((message) => {
+//     if (typeof message !== 'string') return null;
+    
+//     let transferred = 0;
+//     let total = 0;
+    
+//     const progressPatterns = [
+//       /(\d+)\/(\d+)/,
+//       /progress[:\s]*(\d+)\s*\/\s*(\d+)/i,
+//       /transferred[:\s]*(\d+)\s*of\s*(\d+)/i,
+//       /migrated[:\s]*(\d+)\s*\/\s*(\d+)/i,
+//     ];
+    
+//     for (const pattern of progressPatterns) {
+//       const match = message.match(pattern);
+//       if (match) {
+//         transferred = safeNumber(match[1]);
+//         total = safeNumber(match[2]);
+//         break;
+//       }
+//     }
+    
+//     if (transferred === 0 && total === 0) {
+//       const numbers = message.match(/\d+/g);
+//       if (numbers && numbers.length >= 2) {
+//         transferred = safeNumber(numbers[0]);
+//         total = safeNumber(numbers[1]);
+//       }
+//     }
+    
+//     let durationMs = 0;
+//     const durationPatterns = [
+//       /Duration:\s*(\d+)ms/i,
+//       /durationMs[=:]\s*(\d+)/i,
+//       /timeTaken[=:]\s*(\d+)/i,
+//       /timeElapsed[=:]\s*(\d+)/i,
+//     ];
+    
+//     for (const pattern of durationPatterns) {
+//       const match = message.match(pattern);
+//       if (match) {
+//         durationMs = safeNumber(match[1]);
+//         break;
+//       }
+//     }
+    
+//     let speed = 0;
+//     const speedPatterns = [
+//       /speed[=:]\s*(\d+)/i,
+//       /Speed:\s*(\d+)/i,
+//       /(\d+)\/s/i,
+//       /rate[=:]\s*(\d+)/i
+//     ];
+    
+//     for (const pattern of speedPatterns) {
+//       const match = message.match(pattern);
+//       if (match) {
+//         speed = safeNumber(match[1]);
+//         break;
+//       }
+//     }
+    
+//     if (speed === 0 && durationMs > 0 && transferred > 0) {
+//       speed = Math.round((transferred * 1000) / durationMs);
+//     }
+    
+//     let status = 'UNKNOWN';
+//     const lowerMessage = message.toLowerCase();
+    
+//     if (lowerMessage.includes('completed') || lowerMessage.includes('finished') || lowerMessage.includes('done') || (transferred >= total && total > 0)) {
+//       status = 'COMPLETED';
+//     } else if (lowerMessage.includes('error') || lowerMessage.includes('failed')) {
+//       status = 'ERROR';
+//     } else if (transferred > 0 || lowerMessage.includes('progress') || lowerMessage.includes('processing') || lowerMessage.includes('active')) {
+//       status = 'IN_PROGRESS';
+//     } else {
+//       status = 'NOT_STARTED';
+//     }
+    
+//     return {
+//       transferred,
+//       currentTotal: total,
+//       originalTotal: total,
+//       status,
+//       speed,
+//       durationMs
+//     };
+//   }, [safeNumber]);
+
+//   // Stable progress update with FORCED completion detection
+//   const updateProgress = useCallback((newData) => {
+//     if (migrationSessionRef.current !== migrationId) {
+//       console.log('Ignoring message from previous migration session');
+//       return;
+//     }
+
+//     if (newData.transferred > lastTransferredRef.current) {
+//       lastTransferredRef.current = newData.transferred;
+//     }
+
+//     const isTableDone = 
+//       newData.status === 'COMPLETED' || 
+//       newData.status === 'COMPLETED_WITH_ERRORS' ||
+//       (newData.currentTotal > 0 && newData.transferred >= newData.currentTotal);
+
+//     console.log('Progress update:', {
+//       transferred: newData.transferred,
+//       total: newData.currentTotal,
+//       status: newData.status,
+//       isTableDone: isTableDone
+//     });
+
+//     if (isTableDone && !currentTableCompleted) {
+//       console.log('🔄 FORCING COMPLETION STATE');
+      
+//       const completedData = {
+//         ...newData,
+//         transferred: newData.currentTotal,
+//         status: newData.status === 'COMPLETED_WITH_ERRORS' ? 'COMPLETED_WITH_ERRORS' : 'COMPLETED'
+//       };
+
+//       stableUIUpdate(completedData);
+//       setCurrentTableCompleted(true);
+//       setShowStats(true);
+      
+//       // NEW: Mark all tables as completed when migration finishes
+//       const allCompleted = {};
+//       Object.keys(tablesData.current).forEach(tableName => {
+//         allCompleted[tableName] = true;
+//       });
+//       setTableCompletionState(allCompleted);
+      
+//     } else if (!isTableDone) {
+//       stableUIUpdate(newData);
+      
+//       if (currentTableCompleted) {
+//         setCurrentTableCompleted(false);
+//         setShowStats(false);
+//       }
+//     }
+//   }, [stableUIUpdate, currentTableCompleted, migrationId]);
+
+//   // Check if ALL tables are completed
+//   useEffect(() => {
+//     const allTables = Object.keys(tablesData.current);
+//     const completedCount = Object.values(tableCompletionState).filter(Boolean).length;
+//     const allDone = completedCount === allTables.length;
+    
+//     setAllTablesCompleted(allDone);
+    
+//     if (allDone && !hasNotifiedCompletion.current) {
+//       const finalStats = {
+//         tables: allTables,
+//         collection: collection,
+//         transferred: progressData.currentTotal,
+//         currentTotal: progressData.currentTotal,
+//         originalTotal: progressData.originalTotal,
+//         speed: progressData.speed,
+//         durationMs: progressData.durationMs,
+//         completedAt: new Date().toLocaleTimeString()
+//       };
+      
+//       console.log('All migrations completed, calling onMigrationEnd:', finalStats);
+      
+//       hasNotifiedCompletion.current = true;
+//       if (typeof onMigrationEnd === 'function') {
+//         onMigrationEnd('COMPLETED', finalStats);
+//       }
+//     }
+//   }, [tableCompletionState, collection, progressData, onMigrationEnd]);
+
+//   // WebSocket connection
+//   useEffect(() => {
+//     if (!showProgress || !migrationStarted) {
+//       if (clientRef.current) {
+//         clientRef.current.deactivate();
+//         setConnected(false);
+//       }
+//       if (updateTimeoutRef.current) {
+//         clearTimeout(updateTimeoutRef.current);
+//         updateTimeoutRef.current = null;
+//       }
+//       return;
+//     }
+
+//     if (clientRef.current && clientRef.current.connected) {
+//       return;
+//     }
+
+//     const stompClient = new Client({
+//       webSocketFactory: () => new SockJS(WS_CONFIG.url),
+//       reconnectDelay: WS_CONFIG.reconnectDelay,
+      
+//       onConnect: () => {
+//         console.log('WebSocket connected for migration:', { migrationId, table });
+//         setConnected(true);
+//         setError(null);
+        
+//         stompClient.subscribe('/topic/migration-progress', (message) => {
+//           try {
+//             const parsedData = parseProgressMessage(message.body);
+//             if (parsedData) {
+//               updateProgress(parsedData);
+//             }
+//           } catch (error) {
+//             console.error('Error processing message:', error);
+//           }
+//         });
+
+//         if (migrationId) {
+//           stompClient.publish({
+//             destination: '/app/identify',
+//             body: JSON.stringify({ 
+//               migrationId,
+//               table: table ? `${namespace}:${table}` : 'all_tables',
+//               collection: `${bucket}.${scope}.${collection}`
+//             })
+//           });
+//         }
+//       },
+      
+//       onStompError: (frame) => {
+//         console.error('STOMP error:', frame);
+//         setError('Connection error: ' + frame.headers?.message);
+//       },
+      
+//       onWebSocketError: (error) => {
+//         console.error('WebSocket error:', error);
+//         setError('WebSocket connection failed');
+//       },
+      
+//       onDisconnect: () => {
+//         console.log('WebSocket disconnected');
+//         setConnected(false);
+//       }
+//     });
+
+//     stompClient.activate();
+//     clientRef.current = stompClient;
+
+//     return () => {
+//       if (clientRef.current) {
+//         clientRef.current.deactivate();
+//       }
+//     };
+//   }, [showProgress, migrationStarted, migrationId, namespace, table, bucket, scope, collection, parseProgressMessage, updateProgress]);
+
+//   // Reset when migration starts
+//   useEffect(() => {
+//     if (migrationStarted && migrationId) {
+//       console.log('🔄 Migration started, resetting progress for migration:', migrationId);
+      
+//       migrationSessionRef.current = migrationId;
+      
+//       currentTableStartTimeRef.current = Date.now();
+//       lastUpdateTimeRef.current = 0;
+//       lastTransferredRef.current = 0;
+//       isUpdatingRef.current = false;
+//       hasShownStartingMessage.current = false;
+//       hasShownInProgressMessage.current = false;
+//       hasNotifiedCompletion.current = false;
+      
+//       const resetData = {
+//         transferred: 0,
+//         currentTotal: 0,
+//         originalTotal: 0,
+//         status: 'NOT_STARTED',
+//         speed: 0,
+//         durationMs: 0
+//       };
+      
+//       progressRef.current = resetData;
+//       lastMessageRef.current = null;
+      
+//       setProgressData(resetData);
+//       setCurrentTableCompleted(false);
+//       setAllTablesCompleted(false);
+//       setShowStats(false);
+//       setCurrentStatusMessage('');
+      
+//       // NEW: Reset table completion state
+//       const resetCompletionState = {};
+//       Object.keys(tablesData.current).forEach(tableName => {
+//         resetCompletionState[tableName] = false;
+//       });
+//       setTableCompletionState(resetCompletionState);
+//     }
+//   }, [migrationStarted, migrationId]);
+
+//   if (!showProgress) {
+//     return null;
+//   }
+
+//   // Calculate percentage
+//   const actualTransferred = progressData.transferred;
+//   const actualTotal = progressData.currentTotal;
+  
+//   let percent = 0;
+//   let displayTransferred = actualTransferred;
+//   let displayTotal = actualTotal;
+
+//   const isActuallyCompleted = 
+//     progressData.status === 'COMPLETED' || 
+//     progressData.status === 'COMPLETED_WITH_ERRORS' ||
+//     currentTableCompleted ||
+//     (actualTotal > 0 && actualTransferred >= actualTotal);
+
+//   if (isActuallyCompleted) {
+//     percent = 100;
+//     displayTransferred = actualTotal;
+//     displayTotal = actualTotal;
+//   } else if (actualTotal > 0) {
+//     percent = Math.min(99, Math.round((actualTransferred / actualTotal) * 100));
+//     displayTransferred = actualTransferred;
+//     displayTotal = actualTotal;
+//   }
+
+//   const isCurrentTableInProgress = !currentTableCompleted && 
+//                                   (progressData.status === 'IN_PROGRESS' || 
+//                                    (actualTransferred > 0 && !isActuallyCompleted));
+
+//   const displayTime = progressData.durationMs > 0 ? progressData.durationMs : 0;
+
+//   return (
+//     <div style={styles.container}>
+//       {error && (
+//         <div style={styles.errorContainer}>
+//           <span style={styles.errorText}>⚠️ {error}</span>
+//         </div>
+//       )}
+
+//       <div style={styles.heading}>
+//         Database Migration Progress
+//         {table && <div style={styles.subHeading}>Migrating All Tables Together</div>}
+//       </div>
+     
+//       {/* NEW: Show all table statuses */}
+//       <div style={styles.statusContainer}>
+//         {renderAllTableStatuses()}
+//       </div>
+
+//       {(isCurrentTableInProgress || progressData.transferred > 0 || currentTableCompleted) && (
+//         <div style={styles.progressSection}>
+//           <div style={styles.progressBarContainer}>
+//             <div
+//               style={{
+//                 ...styles.progressBarFill,
+//                 width: `${percent}%`,
+//                 backgroundColor: progressData.status === 'COMPLETED_WITH_ERRORS' ? '#ff9800' : '#4CAF50'
+//               }}
+//             >
+//               {Math.round(percent)}%
+//             </div>
+//           </div>
+         
+//           <div style={styles.progressInfo}>
+//             <strong>
+//               {displayTransferred.toLocaleString()} / {displayTotal.toLocaleString()} ({Math.round(percent)}%)
+//               {progressData.status === 'COMPLETED_WITH_ERRORS' && ' (Completed with errors)'}
+//             </strong>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* Show stats when migration is completed */}
+//       {(currentTableCompleted || showStats || isActuallyCompleted) && (
+//         <div style={styles.progressStats}>
+//           <div style={styles.sectionHeading}>
+//             Migration Complete
+//             {progressData.status === 'COMPLETED_WITH_ERRORS' && ' (With Errors)'}
+//           </div>
+//           <div style={styles.statsGrid}>
+//             <div style={styles.statCard}>
+//               <div style={styles.statLabel}>TOTAL DOCUMENTS:</div>
+//               <div style={styles.statNumber}>
+//                 {displayTotal.toLocaleString()}
+//               </div>
+//             </div>
+//             <div style={styles.statCard}>
+//               <div style={styles.statLabel}>TIME TAKEN:</div>
+//               <div style={styles.statNumber}>
+//                 {formatDuration(displayTime)}
+//               </div>
+//             </div>
+//             <div style={styles.statCard}>
+//               <div style={styles.statLabel}>AVERAGE SPEED:</div>
+//               <div style={styles.statNumber}>
+//                 {progressData.speed > 0 ? `${progressData.speed.toLocaleString()}/s` : '--'}
+//               </div>
+//             </div>
+//             <div style={styles.statCard}>
+//               <div style={styles.statLabel}>TABLES MIGRATED:</div>
+//               <div style={styles.statNumber}>
+//                 {Object.keys(tablesData.current).length}
+//               </div>
+//             </div>
+//           </div>
+//           {progressData.status === 'COMPLETED_WITH_ERRORS' && (
+//             <div style={styles.warningMessage}>
+//               ⚠️ Some documents failed to migrate. Check backend logs for details.
+//             </div>
+//           )}
+//         </div>
+//       )}
+
+//       {!connected && !allTablesCompleted && migrationStarted && (
+//         <div style={styles.connectionStatus}>
+//           🔄 Connecting to progress updates...
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
+
+// const styles = {
+//   container: {
+//     marginTop: '30px',
+//     padding: '20px',
+//     fontFamily: 'Arial, sans-serif',
+//     width: '1200px',
+//     marginLeft: 'auto',
+//     marginRight: 'auto',
+//     border: '1px solid #ddd',
+//     borderRadius: '8px',
+//     backgroundColor: '#fafafa',
+//     boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
+//     textAlign: 'center'
+//   },
+//   errorContainer: {
+//     backgroundColor: '#ffebee',
+//     border: '1px solid #f44336',
+//     borderRadius: '4px',
+//     padding: '10px',
+//     marginBottom: '15px',
+//     color: '#c62828'
+//   },
+//   errorText: {
+//     fontWeight: 'bold'
+//   },
+//   heading: {
+//     fontSize: '24px',
+//     color: '#333',
+//     marginBottom: '10px'
+//   },
+//   migrationId: {
+//     fontSize: '12px',
+//     color: '#666',
+//     fontFamily: 'sans-serif',
+//     marginTop: '5px'
+//   },
+//   subHeading: {
+//     fontSize: '16px',
+//     color: '#666',
+//     marginTop: '5px'
+//   },
+//   statusContainer: {
+//     marginBottom: '20px',
+//     textAlign: 'center'
+//   },
+//   completedStatus: {
+//     fontSize: '18px',
+//     fontWeight: 'bold',
+//     color: '#2E7D32',
+//     padding: '10px',
+//     margin: '5px 0',
+//     backgroundColor: '#f8f9fa',
+//     borderRadius: '60px',
+//     display: 'block'
+//   },
+//   inProgressStatus: {
+//     fontSize: '18px',
+//     padding: '10px',
+//     margin: '5px 0',
+//     backgroundColor: '#f8f9fa',
+//     borderRadius: '6px',
+//     display: 'block'
+//   },
+//   waitingStatus: {
+//     fontSize: '18px',
+//     color: '#FF9800',
+//     padding: '10px',
+//     margin: '5px 0',
+//     backgroundColor: '#f8f9fa',
+//     borderRadius: '6px',
+//     display: 'block'
+//   },
+//   statusDetails: {
+//     fontSize: '14px',
+//     color: '#666',
+//     marginTop: '5px',
+//     fontFamily: 'sans-serif'
+//   },
+//   progressSection: {
+//     marginBottom: '25px'
+//   },
+//   progressBarContainer: {
+//     width: '100%',
+//     backgroundColor: '#e0e0e0',
+//     borderRadius: '90px',
+//     marginBottom: '10px',
+//     height: '35px',
+//     overflow: 'hidden'
+//   },
+//   progressBarFill: {
+//     height: '100%',
+//     borderRadius: '10px',
+//     transition: 'width 0.3s ease',
+//     display: 'flex',
+//     alignItems: 'center',
+//     justifyContent: 'center',
+//     color: 'white',
+//     fontSize: '14px',
+//     minWidth: '60px'
+//   },
+//   progressInfo: {
+//     fontSize: '18px',
+//     color: '#333',
+//     fontFamily: 'sans-serif',
+//     textAlign: 'center'
+//   },
+//   progressStats: {
+//     marginTop: '20px',
+//     padding: '20px',
+//     backgroundColor: '#f8f9fa',
+//     borderRadius: '8px'
+//   },
+//   sectionHeading: {
+//     fontSize: '18px',
+//     fontWeight: 'bold',
+//     color: '#333',
+//     marginBottom: '15px',
+//     textAlign: 'center'
+//   },
+//   statsGrid: {
+//     display: 'grid',
+//     gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+//     gap: '15px'
+//   },
+//   statCard: {
+//     padding: '15px',
+//     borderRadius: '6px',
+//     backgroundColor: 'white',
+//     boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+//     textAlign: 'center'
+//   },
+//   statLabel: {
+//     fontSize: '14px',
+//     color: '#666',
+//     marginBottom: '5px',
+//     fontWeight: 'bold'
+//   },
+//   statNumber: {
+//     fontSize: '18px',
+//     fontWeight: 'bold',
+//     color: '#333',
+//     fontFamily: 'sans-serif'
+//   },
+//   connectionStatus: {
+//     marginTop: '10px',
+//     color: '#666',
+//     fontSize: '14px'
+//   },
+//   warningMessage: {
+//     marginTop: '15px',
+//     padding: '10px',
+//     backgroundColor: '#fff3e0',
+//     border: '1px solid #ff9800',
+//     borderRadius: '4px',
+//     color: '#e65100',
+//     fontWeight: 'bold'
+//   }
+// };
+
+// export default HBaseProgressbar;
+
+
+
 
 

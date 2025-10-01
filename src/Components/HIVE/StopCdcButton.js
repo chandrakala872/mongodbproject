@@ -1,62 +1,48 @@
-import React, { useState } from 'react';
-import axios from 'axios';
-import { useAuth0 } from '@auth0/auth0-react';
- 
- 
+// src/Components/StopCDCButton.jsx
+import React, { useState } from "react";
+import api from "../api/axiosConfig"; // axios instance with withCredentials: true
+console.log("StopCDCButton loaded (no confirm version)");
 const StopCDCButton = ({
-  apiBase = 'http://localhost:8080/api/migrate/cdc',
-  params, // Required: migration parameters from Step 4
+  apiPath = "/migrate/cdc/stop", // relative to axios baseURL (which should be /api)
+  params = {},                   // migration params: { database, table, bucket, scope, collection }
   onStopSuccess,
   onStopError,
   initialStopped = false,
   showStatusMessages = true
 }) => {
-  const { getAccessTokenSilently, isAuthenticated } = useAuth0();
   const [stopping, setStopping] = useState(false);
   const [stopped, setStopped] = useState(initialStopped);
   const [error, setError] = useState(null);
  
-  const getAuthHeader = async () => {
-    try {
-      if (!isAuthenticated) return {};
-      const token = await getAccessTokenSilently();
-      return { Authorization: `Bearer ${token}` };
-    } catch {
-      return {};
-    }
-  };
- 
   const handleStopCDC = async () => {
     if (!params || Object.keys(params).length === 0) {
-      setError('❌ Migration parameters are missing. Cannot stop CDC.');
+      setError("❌ Migration parameters are missing. Cannot stop CDC.");
       return;
     }
- 
+    console.log("StopCDCButton.handleStopCDC called", { params });
     setStopping(true);
     setError(null);
  
     try {
-      const headers = await getAuthHeader();
- 
-      const response = await axios.post(`${apiBase}/stop`, {}, {
+      // POST to /api/migrate/cdc/stop with query params (cookies automatically included by api)
+      const res = await api.post(apiPath, {}, {
+        params,
+        timeout: 15000,
         headers: {
-          ...headers,
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
-        params, // Send Step 4 params to backend
-        timeout: 10000,
       });
  
       setStopped(true);
       setStopping(false);
  
-      if (onStopSuccess) onStopSuccess(response.data);
+      if (onStopSuccess) onStopSuccess(res.data);
     } catch (e) {
-      const errorMessage = e.response?.data?.message || e.message || 'Failed to stop CDC';
-      setError(errorMessage);
+      const msg = e?.response?.data?.message || e?.response?.data || e?.message || "Failed to stop CDC";
+      setError(String(msg));
       setStopping(false);
  
-      if (onStopError) onStopError(errorMessage, e);
+      if (onStopError) onStopError(msg, e);
     }
   };
  
@@ -68,17 +54,17 @@ const StopCDCButton = ({
   return (
     <div className="stop-cdc-button-container">
       <button
-        className={`stop-cdc-button ${stopped ? 'stopped' : ''} ${stopping ? 'stopping' : ''}`}
+        className={`stop-cdc-button ${stopped ? "stopped" : ""} ${stopping ? "stopping" : ""}`}
         onClick={stopped ? handleReset : handleStopCDC}
         disabled={stopping}
       >
-        {stopping ? '⏳ Stopping CDC...' : stopped ? '✅ CDC Stopped' : '⏹️ Stop CDC Operations'}
+        {stopping ? "⏳ Stopping CDC..." : stopped ? "✅ CDC Stopped" : "⏹️ Stop CDC Operations"}
       </button>
  
       {showStatusMessages && (
         <div className="cdc-status-message">
-          {error && <p className="cdc-error">{error}</p>}
-          {!error && stopped && <p className="cdc-success">✅ CDC stopped successfully</p>}
+          {error && <p className="cdc-error" style={{ color: "red" }}>{error}</p>}
+          {!error && stopped && <p className="cdc-success" style={{ color: "green" }}>✅ CDC stopped successfully</p>}
         </div>
       )}
     </div>

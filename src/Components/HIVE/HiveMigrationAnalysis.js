@@ -1,12 +1,13 @@
+// src/Components/HiveMigrationAnalysis.js
 import React, { useEffect, useState, useRef } from "react";
-import axios from "axios";
 import SockJS from "sockjs-client";
 import { Client } from "@stomp/stompjs";
+import api from "../../api/axiosConfig"; // <- axios instance with withCredentials:true
 import "./Collection1.css";
  
-const HIVE_API_BASE = "http://localhost:8080/api/hive";
-const COUCHBASE_API_BASE = "http://localhost:8080/api/couchbase";
-const MIGRATION_API_BASE = "http://localhost:8080/api/migrate";
+const HIVE_BASE = "/hive";
+const COUCHBASE_BASE = "/couchbase";
+const MIGRATION_BASE = "/migrate";
  
 const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCdcStatus }) => {
   const [migrationParams, setMigrationParams] = useState(null);
@@ -31,7 +32,11 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
   const [progressMsg, setProgressMsg] = useState(null);
   const stompClientRef = useRef(null);
   const selectAll = selectedTables.length === tables.length && tables.length > 0;
- 
+  const [totalStats, setTotalStats] = useState({
+  totalDocs: 0,
+  totalTime: 0,
+  overallSpeed: 0
+  });
   // Filtering logic
   const filteredTables = tables.filter((t) =>
     t.toLowerCase().includes(tableSearch.toLowerCase())
@@ -45,7 +50,7 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
   useEffect(() => {
     const actualBucket = selectedBucket === "sameAsSource" ? selectedDb : selectedBucket;
     const actualScope = selectedBucket === "sameAsSource" ? selectedDb : selectedScope;
-   
+ 
     if (
       selectedDb &&
       selectedTables.length > 0 &&
@@ -64,36 +69,63 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
       setMigrationData(params);
     } else {
       setMigrationParams(null);
+      setMigrationData(null);
     }
   }, [selectedDb, selectedTables, selectedBucket, selectedScope, selectedCollections, setMigrationData]);
  
-  // Fetch data functions
+  // Fetch Hive databases
   useEffect(() => {
-    axios.get(`${HIVE_API_BASE}/databases`)
-      .then((res) => setDatabases(res.data || []))
-      .catch((err) => console.error("Failed to fetch Hive databases:", err));
+    let mounted = true;
+    api.get(`${HIVE_BASE}/databases`)
+      .then((res) => {
+        if (!mounted) return;
+        setDatabases(res.data || []);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch Hive databases:", err);
+        setDatabases([]);
+      });
+    return () => { mounted = false; };
   }, []);
  
+  // Fetch Hive tables when DB changes
   useEffect(() => {
+    let mounted = true;
     if (!selectedDb) {
       setTables([]);
       setSelectedTables([]);
       return;
     }
-    axios.get(`${HIVE_API_BASE}/databases/${selectedDb}/tables`)
+    api.get(`${HIVE_BASE}/databases/${encodeURIComponent(selectedDb)}/tables`)
       .then((res) => {
+        if (!mounted) return;
         setTables(res.data || []);
         setSelectedTables([]);
       })
-      .catch((err) => console.error("Failed to fetch Hive tables:", err));
+      .catch((err) => {
+        console.error("Failed to fetch Hive tables:", err);
+        setTables([]);
+        setSelectedTables([]);
+      });
+    return () => { mounted = false; };
   }, [selectedDb]);
  
+  // Fetch Couchbase buckets
   useEffect(() => {
-    axios.get(`${COUCHBASE_API_BASE}/buckets`)
-      .then((res) => setBuckets(res.data || []))
-      .catch((err) => console.error("Failed to fetch Couchbase buckets:", err));
+    let mounted = true;
+    api.get(`${COUCHBASE_BASE}/buckets`)
+      .then((res) => {
+        if (!mounted) return;
+        setBuckets(res.data || []);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch Couchbase buckets:", err);
+        setBuckets([]);
+      });
+    return () => { mounted = false; };
   }, []);
  
+  // Update scopes/collections when bucket changes
   useEffect(() => {
     if (!selectedBucket) {
       setScopes([]);
@@ -102,7 +134,7 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
       setSelectedCollections([]);
       return;
     }
-   
+ 
     if (selectedBucket === "sameAsSource") {
       if (selectedDb) {
         setScopes([selectedDb]);
@@ -114,7 +146,7 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
         }
       }
     } else {
-      axios.get(`${COUCHBASE_API_BASE}/buckets/${selectedBucket}/scopes`)
+      api.get(`${COUCHBASE_BASE}/buckets/${encodeURIComponent(selectedBucket)}/scopes`)
         .then((res) => {
           const scopeNames = Array.isArray(res.data) ? res.data : Object.keys(res.data || {});
           setScopes(scopeNames);
@@ -133,7 +165,7 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
   }, [selectedBucket, selectedDb, selectedTables]);
  
   const fetchCollections = (bucket, scope) => {
-    axios.get(`${COUCHBASE_API_BASE}/buckets/${bucket}/scopes/${scope}/collections`)
+    api.get(`${COUCHBASE_BASE}/buckets/${encodeURIComponent(bucket)}/scopes/${encodeURIComponent(scope)}/collections`)
       .then((res) => {
         const normalized = Array.isArray(res.data)
           ? res.data.map((c) => (typeof c === "string" ? { name: c } : c))
@@ -182,7 +214,10 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
  
   // WebSocket setup with CDC handling
   useEffect(() => {
-    const socket = new SockJS("http://localhost:8080/ws");
+    // Note: cookies (HTTP-only JWT cookie) will be sent automatically by the browser
+    // for same-origin SockJS / WebSocket handshakes. For cross-origin setups, you
+    // may need alternative auth (e.g., short-lived token in connect headers).
+    const socket = new SockJS('http://localhost:8080/ws');
     const client = new Client({
       webSocketFactory: () => socket,
       reconnectDelay: 5000,
@@ -190,17 +225,16 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
         client.subscribe("/topic/migration-progress", (msg) => {
           try {
             const message = JSON.parse(msg.body);
-           
+ 
             // Handle CDC messages
             if (message.status === "CDC_STARTED") {
-              // Fetch CDC status when CDC starts
               fetchCdcStatus();
             }
-           
+ 
             if (message.status === "COMPLETED") {
               setProgressMsg(message);
             }
-           
+ 
             if (message.status !== "CDC_STARTED" &&
                 message.status !== "CDC_UPDATE" &&
                 message.status !== "CDC_COMPLETED") {
@@ -212,117 +246,174 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
         });
       },
       onStompError: (frame) => {
-        console.error("STOMP error:", frame.headers["message"]);
+        console.error("STOMP error:", frame.headers?.message || frame);
       },
     });
     client.activate();
     stompClientRef.current = client;
  
-    return () => client.deactivate();
+    return () => {
+      try {
+        client.deactivate();
+      } catch (e) {
+        // ignore
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
  
   // Fetch CDC status
   const fetchCdcStatus = async () => {
     try {
-      const response = await axios.get(`${MIGRATION_API_BASE}/cdc/status`);
+      const response = await api.get(`${MIGRATION_BASE}/cdc/status`);
       setCdcStatus(response.data);
     } catch (error) {
       console.error("Failed to fetch CDC status:", error);
     }
   };
  
-  const handleMigration = async () => {
-    if (selectedTables.length === 0 || selectedCollections.length === 0) {
-      setMigrationResults([{ success: false, message: "Please select at least one table and one collection." }]);
+ const handleMigration = async () => {
+  if (selectedTables.length === 0 || selectedCollections.length === 0) {
+    setMigrationResults([{ success: false, message: "Please select at least one table and one collection." }]);
+    return;
+  }
+ 
+  setIsMigrating(true);
+  setMigrationResults([]); // Start with empty array
+  setProgress(0);
+  setDocsTransferred(0);
+  setTimeTakenMs(0);
+ 
+  // Reset total stats
+  setTotalStats({
+    totalDocs: 0,
+    totalTime: 0,
+    overallSpeed: 0
+  });
+ 
+  migrationStartTimeRef.current = Date.now();
+ 
+  const targetCollection = selectedCollections[0];
+  const actualBucket = selectedBucket === "sameAsSource" ? selectedDb : selectedBucket;
+  const actualScope = selectedBucket === "sameAsSource" ? selectedDb : selectedScope;
+ 
+  // If using "sameAsSource", first create the target structure
+  if (selectedBucket === "sameAsSource") {
+    try {
+      // Call the createSameAsSource API for each table
+      for (const table of selectedTables) {
+        await api.post(`${MIGRATION_BASE}/createSameAsSource`, {
+          sourceDbName: selectedDb,
+          tableName: table,
+        });
+      }
+    } catch (error) {
+      console.error("Failed to create same as source structure:", error);
+      setMigrationResults([{
+        success: false,
+        message: `Failed to create target structure: ${error.response?.data?.message || error.message}`,
+      }]);
+      setIsMigrating(false);
       return;
     }
+  }
  
-    setIsMigrating(true);
-    setMigrationResults([]);
-    setProgress(0);
-    setDocsTransferred(0);
-    setTimeTakenMs(0);
-    migrationStartTimeRef.current = Date.now();
+  // Variables to accumulate totals
+  let totalSuccessCount = 0;
+  let totalMigrationTime = 0;
  
-    const results = [];
-    const targetCollection = selectedCollections[0];
-    const actualBucket = selectedBucket === "sameAsSource" ? selectedDb : selectedBucket;
-    const actualScope = selectedBucket === "sameAsSource" ? selectedDb : selectedScope;
+  // Create a fresh array to track results
+  const currentResults = [];
  
-    // If using "sameAsSource", first create the target structure
-    if (selectedBucket === "sameAsSource") {
-      try {
-        // Call the createSameAsSource API for each table
-        for (const table of selectedTables) {
-          await axios.post(`${MIGRATION_API_BASE}/createSameAsSource`, {
-            sourceDbName: selectedDb,
-            tableName: table
-          });
+  // Now perform the migration - update results after EACH table
+  for (let i = 0; i < selectedTables.length; i++) {
+    const table = selectedTables[i];
+ 
+    try {
+      const res = await api.post(
+        `${MIGRATION_BASE}`,
+        {},
+        {
+          params: {
+            database: selectedDb,
+            table,
+            bucket: actualBucket,
+            scope: actualScope,
+            collection: targetCollection,
+          },
         }
-      } catch (error) {
-        console.error("Failed to create same as source structure:", error);
-        setMigrationResults([{
-          success: false,
-          message: `Failed to create target structure: ${error.response?.data?.message || error.message}`
-        }]);
-        setIsMigrating(false);
-        return;
+      );
+ 
+      // Accumulate totals from successful migration
+      if (res.data && res.data.successCount) {
+        totalSuccessCount += res.data.successCount;
       }
-    }
- 
-    // Now perform the migration
-    for (let i = 0; i < selectedTables.length; i++) {
-      const table = selectedTables[i];
- 
-      try {
-        const res = await axios.post(
-          `${MIGRATION_API_BASE}`,
-          {},
-          {
-            params: {
-              database: selectedDb,
-              table,
-              bucket: actualBucket,
-              scope: actualScope,
-              collection: targetCollection,
-            },
-          }
-        );
- 
-        results.push({
-          success: true,
-          table,
-          collection: targetCollection,
-          data: res.data,
-        });
-      } catch (error) {
-        results.push({
-          success: false,
-          table,
-          collection: targetCollection,
-          error: error.response?.data?.message || error.message || "Migration failed.",
-        });
+      if (res.data && res.data.migrationTimeMs) {
+        totalMigrationTime += res.data.migrationTimeMs;
       }
  
-      const elapsed = Date.now() - migrationStartTimeRef.current;
-      setDocsTransferred(i + 1);
-      setTimeTakenMs(elapsed);
-      setProgress(Math.round(((i + 1) / selectedTables.length) * 100));
+      // Create new result object
+      const newResult = {
+        success: true,
+        table,
+        collection: targetCollection,
+        data: res.data,
+      };
+ 
+      // Update results immediately - use functional update with spread
+      setMigrationResults(prev => [...prev, newResult]);
+     
+      // Also add to local array for consistency
+      currentResults.push(newResult);
+ 
+    } catch (error) {
+      // Create error result object
+      const errorResult = {
+        success: false,
+        table,
+        collection: targetCollection,
+        error: error.response?.data?.message || error.message || "Migration failed.",
+      };
+ 
+      // Update results immediately - use functional update with spread
+      setMigrationResults(prev => [...prev, errorResult]);
+     
+      // Also add to local array for consistency
+      currentResults.push(errorResult);
     }
  
-    setMigrationResults(results);
-    setIsMigrating(false);
-    onConnected(true);
-   
-    // After migration, check if CDC was automatically started
-    setTimeout(fetchCdcStatus, 2000);
-  };
+    // Force a state update by creating a new array reference
+    setMigrationResults(currentResults.slice());
+ 
+    const elapsed = Date.now() - migrationStartTimeRef.current;
+    setDocsTransferred(i + 1);
+    setTimeTakenMs(elapsed);
+    setProgress(Math.round(((i + 1) / selectedTables.length) * 100));
+ 
+    // Small delay to ensure React updates the UI
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+ 
+  // Calculate final overall statistics
+  const finalElapsed = Date.now() - migrationStartTimeRef.current;
+  const overallSpeed = finalElapsed > 0 ? (totalSuccessCount / (finalElapsed / 1000)).toFixed(2) : 0;
+ 
+  setTotalStats({
+    totalDocs: totalSuccessCount,
+    totalTime: finalElapsed,
+    overallSpeed: parseFloat(overallSpeed)
+  });
+ 
+  setIsMigrating(false);
+  onConnected(true);
+ 
+  // After migration, check if CDC was automatically started
+  setTimeout(fetchCdcStatus, 2000);
+};
  
   const speed = timeTakenMs > 0
     ? (docsTransferred / (timeTakenMs / 1000)).toFixed(2)
     : 0;
- 
-  const wsProgress = Number(progressMsg?.progress ?? 0);
  
   return (
     <div className="migration-container">
@@ -478,60 +569,94 @@ const HiveMigrationAnalysis = ({ onConnected = () => {}, setMigrationData, setCd
         </button>
  
         {progressMsg && (
-          <div className="websocket-progress">
-            <h3 style={{ textAlign: "center", marginBottom: "10px" }}>Migration Progress</h3>
+  <div className="websocket-progress">
+    <h3 style={{ textAlign: "center", marginBottom: "10px" }}>Migration Progress</h3>
  
-            {!isMigrating && migrationResults.length > 0 && (
-              <div className="migration-results">
-                <ul>
-                  {migrationResults.map((res, idx) => (
-                    <li key={idx} style={{ color: res.success ? "green" : "red" }}>
-                      {res.success
-                        ? `Migrated table "${res.table}" to collection "${res.collection}"`
-                        : `Failed to migrate table "${res.table}" to collection "${res.collection}": ${res.error || res.message}`}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+    {migrationResults.length > 0 && (
+  <div className="migration-results">
+    <ul>
+      {migrationResults.map((res, idx) => (
+        <li key={idx} style={{ color: res.success ? "green" : "red" }}>
+          {res.success
+            ? `Migrated table "${res.table}" to collection "${res.collection}"`
+            : `Failed to migrate table "${res.table}" to collection "${res.collection}": ${res.error || res.message}`}
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
  
-            <div className="progress-bar-bg">
-              <div
-                className="progress-bar-fg"
-                style={{ width: `${Math.min(Number(progressMsg.progress ?? 0), 100).toFixed(2)}%` }}
-              />
-            </div>
-            <p style={{ textAlign: "center", fontWeight: "600" }}>
-              {progressMsg.recordsProcessed ?? 0} / {progressMsg.totalRecords ?? 0} (
-              {Math.min(Number(progressMsg.progress ?? 0), 100).toFixed(2)}%)
-            </p>
- 
-            <div className="progress-stats">
-              <div className="stat-card">
-                <h4>Documents Transferred</h4>
-                <p>{(progressMsg.documentsTransferred || progressMsg.recordsProcessed || 0).toLocaleString()}</p>
-              </div>
-              <div className="stat-card">
-                <h4>Time Taken</h4>
-                <p>
-                  {progressMsg.timeTaken != null
-                    ? (Number(progressMsg.timeTaken) / 1000).toFixed(2) + " sec"
-                    : "0.00 sec"}
-                </p>
-              </div>
-              <div className="stat-card">
-                <h4>Speed</h4>
-                <p>
-                  {progressMsg.speed != null
-                    ? Number(progressMsg.speed).toFixed(2) + " docs/sec"
-                    : "0.00 docs/sec"}
-                </p>
-              </div>
-            </div>
+    {/* SHOW EITHER TOTAL SUMMARY OR INDIVIDUAL PROGRESS, NOT BOTH */}
+    {!isMigrating && migrationResults.length > 0 && totalStats.totalDocs > 0 ? (
+      // Show Total Summary when migration is complete
+      <div className="total-stats" style={{
+        marginTop: '20px',
+        padding: '15px',
+        backgroundColor: '#f8f9fa',
+        borderRadius: '8px',
+        border: '1px solid #e9ecef'
+      }}>
+        <h3 style={{ textAlign: "center", marginBottom: "15px", color: "#28a745" }}>
+          Total Migration Summary
+        </h3>
+        <div className="progress-stats">
+          <div className="stat-card">
+            <h4>Total Documents</h4>
+            <p>{totalStats.totalDocs.toLocaleString()}</p>
           </div>
-        )}
+          <div className="stat-card">
+            <h4>Total Time</h4>
+            <p>{(totalStats.totalTime / 1000).toFixed(2)} sec</p>
+          </div>
+          <div className="stat-card">
+            <h4>Overall Speed</h4>
+            <p>{totalStats.overallSpeed} docs/sec</p>
+          </div>
+        </div>
+      </div>
+    ) : (
+      // Show Individual Table Progress during migration
+      <>
+        <div className="progress-bar-bg">
+          <div
+            className="progress-bar-fg"
+            style={{ width: `${Math.min(Number(progressMsg.progress ?? 0), 100).toFixed(2)}%` }}
+          />
+        </div>
+        <p style={{ textAlign: "center", fontWeight: "600" }}>
+          {progressMsg.recordsProcessed ?? 0} / {progressMsg.totalRecords ?? 0} (
+          {Math.min(Number(progressMsg.progress ?? 0), 100).toFixed(2)}%)
+        </p>
+ 
+        <div className="progress-stats">
+          <div className="stat-card">
+            <h4>Documents Transferred</h4>
+            <p>{(progressMsg.documentsTransferred || progressMsg.recordsProcessed || 0).toLocaleString()}</p>
+          </div>
+          <div className="stat-card">
+            <h4>Time Taken</h4>
+            <p>
+              {progressMsg.timeTaken != null
+                ? (Number(progressMsg.timeTaken) / 1000).toFixed(2) + " sec"
+                : "0.00 sec"}
+            </p>
+          </div>
+          <div className="stat-card">
+            <h4>Speed</h4>
+            <p>
+              {progressMsg.speed != null
+                ? Number(progressMsg.speed).toFixed(2) + " docs/sec"
+                : "0.00 docs/sec"}
+            </p>
+          </div>
+        </div>
+      </>
+    )}
+  </div>
+)}
  
         {isMigrating && !progressMsg && (
+ 
           <div className="progress-container">
             <div className="progress-bar-background">
               <div className="progress-bar-fill" style={{ width: `${progress}%` }} />

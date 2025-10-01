@@ -2564,7 +2564,7 @@ export default function Collection() {
           {/* MongoDB Source Panel */}
           <div className="database-panel mongo-panel">
             <div className="panel-header">
-              <h2>MongoDB Source</h2>
+              <h2>Source: MongoDB</h2>
             </div>
            
             <div className="form-group">
@@ -2617,7 +2617,7 @@ export default function Collection() {
           {/* Couchbase Target Panel */}
           <div className="database-panel couchbase-panel">
             <div className="panel-header">
-              <h2>Couchbase Target</h2>
+              <h2>Target: Couchbase</h2>
             </div>
            
             <div className="form-group">

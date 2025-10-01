@@ -14,7 +14,7 @@ const steps = [
   { title: "Couchbase Connection" },
   { title: "Hive Details", description: "View Hive database and table statistics." },
   { title: "Select & Map" },
-  { title: "Migration Progress", description: "Monitor migration progress." },
+  { title: "Migration Progress", description: "" },
 ];
  
 const Hive = () => {
