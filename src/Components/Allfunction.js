@@ -186,4 +186,4 @@ export default function TransferAllFunctions() {
     </div>
   );
 }
-//UI full latest update
+//mongodb completed successfully and hbase all tables showing at a time this is the new ui path 
