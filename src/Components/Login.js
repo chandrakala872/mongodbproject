@@ -195,7 +195,7 @@
 // export default Login;
 
 
-
+// it is hbase code 
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';

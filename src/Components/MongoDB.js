@@ -712,11 +712,11 @@ import MongoStopcdcbutton from './MongoStopcdcbutton';
 import "./PipelineWizard.css";
 
 const steps = [
-  { title: "MongoDB Connection", description: "Connect to your MongoDB source database." },
-  { title: "Couchbase Connection", description: "Connect to your Couchbase target database." },
+  { title: "MongoDB Connection", description: "" },
+  { title: "Couchbase Connection", description: "" },
   { title: "Source Database Migration Analysis", description: " " },
-  { title: "Select & Map", description: "Select data and map fields." },
-   { title: "Verification", description: "Complete the migration process." },
+  { title: "Select & Map", description: "" },
+   { title: "Verification", description: "" },
 ];
 
 const MongoDB = () => {
