@@ -1,28 +1,26 @@
 
 
-// // these code is working for all migrations perfectly 
-
 // import React, { useState, useEffect, useMemo } from 'react';
 // import axios from 'axios';
-// import { useAuth0 } from '@auth0/auth0-react';
+// //import { useAuth0 } from '@auth0/auth0-react';
 // import './Collection.css';
 // import Migrationwebsocket from './Migrationwebsocket';
 // import Function from './Function'; // Import the FunctionMigration component
-
+ 
 // const API_BASE = 'http://localhost:8080/api/transfer';
-
+ 
 // const prependAll = (arr) => (Array.isArray(arr) ? ['All', ...arr] : ['All']);
-
+ 
 // export default function Collection() {
-//   const { getAccessTokenSilently } = useAuth0();
-
+//   //const { getAccessTokenSilently } = useAuth0();
+ 
 //   // MongoDB State
 //   const [databases, setDatabases] = useState([]);
 //   const [selectedDatabase, setSelectedDatabase] = useState('');
 //   const [collections, setCollections] = useState(['All']);
 //   const [selectedMongoCollections, setSelectedMongoCollections] = useState(['All']);
 //   const [mongoSearchTerm, setMongoSearchTerm] = useState('');
-
+ 
 //   // Couchbase State
 //   const [buckets, setBuckets] = useState([]);
 //   const [selectedBucket, setSelectedBucket] = useState('');
@@ -31,7 +29,7 @@
 //   const [couchCollections, setCouchCollections] = useState(['All']);
 //   const [selectedCouchCollections, setSelectedCouchCollections] = useState(['All']);
 //   const [couchSearchTerm, setCouchSearchTerm] = useState('');
-
+ 
 //   // Status / errors
 //   const [error, setError] = useState(null);
 //   const [isMigrating, setIsMigrating] = useState(false);
@@ -39,35 +37,48 @@
 //   const [lastRefresh, setLastRefresh] = useState(new Date());
 //   const [migrationStarted, setMigrationStarted] = useState(false);
 //   const [migrationCompleted, setMigrationCompleted] = useState(false);
-  
+ 
 //   // New state for showing function migration
 //   const [showFunctionMigration, setShowFunctionMigration] = useState(false);
-
+ 
 //   // ADD MIGRATION LOGS STATE
 //   const [migrationLogs, setMigrationLogs] = useState([]);
-
+ 
 //   // ✅ ADD STATE TO TRACK MIGRATION SESSION (for reset functionality)
 //   const [migrationSessionId, setMigrationSessionId] = useState(null);
-
-//   const getAuthHeader = async () => {
-//     const token = await getAccessTokenSilently();
-//     return { Authorization: `Bearer ${token}` };
-//   };
-
+ 
+//   // const getAuthHeader = async () => {
+//   //   const token = await getAccessTokenSilently();
+//   //   return { Authorization: `Bearer ${token}` };
+//   // };
+ 
+//   const getAuthHeader = () => {
+//   const token = localStorage.getItem('jwtToken');
+//   if (!token) {
+//     throw new Error('No JWT token found. Please login first.');
+//   }
+ 
+//   // Optional: also set it as a cookie if backend checks cookies
+//   document.cookie = `jwtToken=${token}; path=/; secure; SameSite=Strict`;
+ 
+//   return { Authorization: `Bearer ${token}` };
+// };
+ 
+ 
 //   // ✅ GENERATE NEW SESSION ID FOR RESET
 //   const generateSessionId = () => {
 //     return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 //   };
-
+ 
 //   // Auto-refresh data every 5 seconds
 //   useEffect(() => {
 //     const refreshData = async () => {
 //       if (isMigrating) return; // Don't refresh during migration
-
+ 
 //       try {
 //         setIsLoading(true);
 //         const headers = await getAuthHeader();
-
+ 
 //         // Refresh databases
 //         const dbRes = await axios.get(`${API_BASE}/databases`, { headers });
 //         if (Array.isArray(dbRes.data)) {
@@ -76,7 +87,7 @@
 //             setSelectedDatabase(dbRes.data[0]);
 //           }
 //         }
-
+ 
 //         // Refresh buckets
 //         const bucketRes = await axios.get(`${API_BASE}/buckets`, { headers });
 //         const bucketList = bucketRes.data?.buckets || [];
@@ -84,23 +95,28 @@
 //         if (!selectedBucket && bucketList.length) {
 //           setSelectedBucket(bucketList[0]);
 //         }
-
+ 
 //         setLastRefresh(new Date());
 //       } catch (e) {
-//         console.error('Auto-refresh error:', e);
-//       } finally {
+//   console.error('Auto-refresh error:', e);
+//   if (e.response?.status === 401) {
+//     localStorage.removeItem('jwtToken');
+//     window.location.href = '/';  // redirect to login
+//   }
+// }
+// finally {
 //         setIsLoading(false);
 //       }
 //     };
-
+ 
 //     // Initial load
 //     refreshData();
-
+ 
 //     // Set up interval for auto-refresh
 //     const interval = setInterval(refreshData, 8000);
 //     return () => clearInterval(interval);
 //   }, [isMigrating, selectedDatabase, selectedBucket]);
-
+ 
 //   // Refresh collections when database changes or on auto-refresh
 //   useEffect(() => {
 //     const fetchCollections = async () => {
@@ -119,14 +135,14 @@
 //         console.error('Failed to refresh collections:', e);
 //       }
 //     };
-
+ 
 //     fetchCollections();
-    
+   
 //     // Set up interval for auto-refresh of collections
 //     const interval = setInterval(fetchCollections, 5000);
 //     return () => clearInterval(interval);
 //   }, [selectedDatabase, lastRefresh]);
-
+ 
 //   // Refresh scopes and collections when bucket changes or on auto-refresh
 //   useEffect(() => {
 //     const fetchBucketData = async () => {
@@ -162,27 +178,27 @@
 //         console.error('Failed to refresh bucket data:', e);
 //       }
 //     };
-
+ 
 //     fetchBucketData();
-    
+   
 //     // Set up interval for auto-refresh of scopes and collections
 //     const interval = setInterval(fetchBucketData, 5000);
 //     return () => clearInterval(interval);
 //   }, [selectedBucket, selectedScope, lastRefresh]);
-
+ 
 //   // Filter collections based on search term
 //   const filteredMongoCollections = useMemo(() => {
 //     return collections.filter(collection =>
 //       collection.toLowerCase().includes(mongoSearchTerm.toLowerCase())
 //     );
 //   }, [collections, mongoSearchTerm]);
-
+ 
 //   const filteredCouchCollections = useMemo(() => {
 //     return couchCollections.filter(collection =>
 //       collection.toLowerCase().includes(couchSearchTerm.toLowerCase())
 //     );
 //   }, [couchCollections, couchSearchTerm]);
-
+ 
 //   // Toggle MongoDB collection selection - UPDATED with proper "All" behavior
 //   const toggleMongoCollection = (col) => {
 //     if (col === 'All') {
@@ -219,7 +235,7 @@
 //       });
 //     }
 //   };
-
+ 
 //   // Toggle Couchbase collection selection - UPDATED with proper "All" behavior
 //   const toggleCouchCollection = (col) => {
 //     if (col === 'All') {
@@ -256,7 +272,7 @@
 //       });
 //     }
 //   };
-
+ 
 //   // Get effective collections to migrate (excluding 'All' if selected)
 //   const effectiveMongoCollections = useMemo(() => {
 //     if (selectedMongoCollections.includes('All')) {
@@ -264,30 +280,30 @@
 //     }
 //     return selectedMongoCollections;
 //   }, [selectedMongoCollections, collections]);
-
+ 
 //   const effectiveCouchCollections = useMemo(() => {
 //     if (selectedCouchCollections.includes('All')) {
 //       return couchCollections.filter((c) => c !== 'All');
 //     }
 //     return selectedCouchCollections;
 //   }, [selectedCouchCollections, couchCollections]);
-
+ 
 //   // ✅ RESET FUNCTION FOR FRESH MIGRATION
 //   const resetMigration = () => {
 //     console.log('🔄 RESETTING MIGRATION - Starting fresh session');
-    
+   
 //     // Generate new session ID to force Migrationwebsocket to reset
 //     const newSessionId = generateSessionId();
 //     setMigrationSessionId(newSessionId);
-    
+   
 //     // Reset migration states
 //     setMigrationStarted(true); // Keep this true to show Migrationwebsocket
 //     setMigrationCompleted(false);
 //     setMigrationLogs([]);
-    
+   
 //     console.log('✅ READY FOR FRESH MIGRATION - New Session ID:', newSessionId);
 //   };
-
+ 
 //   // Handle migration process - UPDATED WITH RESET LOGIC
 //   const handleMigrate = async () => {
 //     setError(null);
@@ -313,21 +329,21 @@
 //       setError('Please select at least one Couchbase collection');
 //       return;
 //     }
-
+ 
 //     // ✅ RESET BEFORE STARTING NEW MIGRATION
 //     resetMigration();
-    
+   
 //     setIsMigrating(true);
-    
+   
 //     const tokenHeader = await getAuthHeader();
-
+ 
 //     try {
 //       // Process each combination of source and target collections
 //       for (const mongoCol of effectiveMongoCollections) {
 //         for (const couchCol of effectiveCouchCollections) {
 //           // Add "in progress" log
 //           setMigrationLogs(prev => [...prev, `${mongoCol} → ${couchCol} migration in progress... ⏳`]);
-
+ 
 //           const payload = {
 //             mongoDatabase: selectedDatabase,
 //             mongoCollection: mongoCol,
@@ -336,7 +352,7 @@
 //             collectionName: couchCol,
 //             sessionId: migrationSessionId, // ✅ Send session ID to backend for proper tracking
 //           };
-
+ 
 //           try {
 //             await axios.post(`${API_BASE}/transfer`, payload, {
 //               headers: {
@@ -344,17 +360,17 @@
 //                 'Content-Type': 'application/json',
 //               },
 //             });
-
+ 
 //             // Replace "in progress..." with "done ✅"
 //             setMigrationLogs(prev => {
 //               const updated = [...prev];
 //               updated[updated.length - 1] = `${mongoCol} → ${couchCol} migration done ✅`;
 //               return updated;
 //             });
-
+ 
 //           } catch (e) {
 //             console.error(`Failed to migrate: ${mongoCol} → ${couchCol}`, e);
-
+ 
 //             // Replace last one with failed ❌
 //             setMigrationLogs(prev => {
 //               const updated = [...prev];
@@ -369,19 +385,19 @@
 //       setMigrationCompleted(true);
 //     }
 //   };
-
+ 
 //   // Toggle function migration view
 //   const toggleFunctionMigration = () => {
 //     setShowFunctionMigration(!showFunctionMigration);
 //   };
-
+ 
 //   return (
 //     <div className="migration-container">
 //       <div className="migration-header">
 //         <div className="refresh-info">
 //         </div>
 //       </div>
-
+ 
 //       <div className="migration-content">
 //         <div className="database-panels">
 //           {/* MongoDB Source Panel */}
@@ -402,7 +418,7 @@
 //                 ))}
 //               </select>
 //             </div>
-
+ 
 //             <div className="form-group">
 //               <label>Collections</label>
 //               <div className="search-box">
@@ -436,7 +452,7 @@
 //               </div>
 //             </div>
 //           </div>
-
+ 
 //           {/* Couchbase Target Panel */}
 //           <div className="database-panel couchbase-panel">
 //             <div className="panel-header">
@@ -455,7 +471,7 @@
 //                 ))}
 //               </select>
 //             </div>
-
+ 
 //             <div className="form-group">
 //               <label>Scope</label>
 //               <select
@@ -468,7 +484,7 @@
 //                 ))}
 //               </select>
 //             </div>
-
+ 
 //             <div className="form-group">
 //               <label>Collections</label>
 //               <div className="search-box">
@@ -503,7 +519,7 @@
 //             </div>
 //           </div>
 //         </div>
-
+ 
 //         {/* Migration Controls */}
 //         <div className="migration-controls">
 //           {error && <div className="error-message">{error}</div>}
@@ -522,7 +538,7 @@
 //                 </>
 //               ) : 'Start Migration'}
 //             </button>
-
+ 
 //             {/* Migrate Functions Button - Always visible */}
 //             <button
 //               className="function-button"
@@ -532,7 +548,7 @@
 //               {showFunctionMigration ? 'Hide Functions' : 'Migrate Functions'}
 //             </button>
 //           </div>
-
+ 
 //           {/* ADD MIGRATION PROGRESS LOGS */}
 //           {migrationStarted && (
 //             <div className="migration-log">
@@ -544,32 +560,32 @@
 //               </ul>
 //             </div>
 //           )}
-
+ 
 //           {/* Migration Progress - Existing WebSocket component */}
 //           {migrationStarted && (
 //             <Migrationwebsocket
 //               key={migrationSessionId} // ✅ This forces Migrationwebsocket to reset when sessionId changes
 //               migrationBatch={effectiveMongoCollections.flatMap(mongoCol =>
 //                 effectiveCouchCollections.map(couchCol => ({
-//                   source: { 
-//                     database: selectedDatabase, 
-//                     collection: mongoCol 
+//                   source: {
+//                     database: selectedDatabase,
+//                     collection: mongoCol
 //                   },
-//                   target: { 
-//                     bucket: selectedBucket, 
-//                     scope: selectedScope, 
-//                     collection: couchCol 
+//                   target: {
+//                     bucket: selectedBucket,
+//                     scope: selectedScope,
+//                     collection: couchCol
 //                   }
 //                 }))
 //               )}
 //             />
 //           )}
 //         </div>
-
+ 
 //         {/* Function Migration Section */}
 //         {showFunctionMigration && (
 //           <div className="function-migration-section">
-//             <Function 
+//             <Function
 //               selectedDatabase={selectedDatabase}
 //               selectedBucket={selectedBucket}
 //               selectedScope={selectedScope}
@@ -580,6 +596,12 @@
 //     </div>
 //   );
 // }
+ 
+ 
+
+
+
+
 
 
 
@@ -592,21 +614,21 @@ import axios from 'axios';
 import './Collection.css';
 import Migrationwebsocket from './Migrationwebsocket';
 import Function from './Function'; // Import the FunctionMigration component
- 
+
 const API_BASE = 'http://localhost:8080/api/transfer';
- 
+
 const prependAll = (arr) => (Array.isArray(arr) ? ['All', ...arr] : ['All']);
- 
+
 export default function Collection() {
   //const { getAccessTokenSilently } = useAuth0();
- 
+
   // MongoDB State
   const [databases, setDatabases] = useState([]);
   const [selectedDatabase, setSelectedDatabase] = useState('');
   const [collections, setCollections] = useState(['All']);
   const [selectedMongoCollections, setSelectedMongoCollections] = useState(['All']);
   const [mongoSearchTerm, setMongoSearchTerm] = useState('');
- 
+
   // Couchbase State
   const [buckets, setBuckets] = useState([]);
   const [selectedBucket, setSelectedBucket] = useState('');
@@ -615,7 +637,7 @@ export default function Collection() {
   const [couchCollections, setCouchCollections] = useState(['All']);
   const [selectedCouchCollections, setSelectedCouchCollections] = useState(['All']);
   const [couchSearchTerm, setCouchSearchTerm] = useState('');
- 
+
   // Status / errors
   const [error, setError] = useState(null);
   const [isMigrating, setIsMigrating] = useState(false);
@@ -623,87 +645,81 @@ export default function Collection() {
   const [lastRefresh, setLastRefresh] = useState(new Date());
   const [migrationStarted, setMigrationStarted] = useState(false);
   const [migrationCompleted, setMigrationCompleted] = useState(false);
- 
+
   // New state for showing function migration
   const [showFunctionMigration, setShowFunctionMigration] = useState(false);
- 
+
   // ADD MIGRATION LOGS STATE
   const [migrationLogs, setMigrationLogs] = useState([]);
- 
+
   // ✅ ADD STATE TO TRACK MIGRATION SESSION (for reset functionality)
   const [migrationSessionId, setMigrationSessionId] = useState(null);
- 
+
   // const getAuthHeader = async () => {
   //   const token = await getAccessTokenSilently();
   //   return { Authorization: `Bearer ${token}` };
   // };
- 
+
   const getAuthHeader = () => {
   const token = localStorage.getItem('jwtToken');
   if (!token) {
     throw new Error('No JWT token found. Please login first.');
   }
- 
+
   // Optional: also set it as a cookie if backend checks cookies
   document.cookie = `jwtToken=${token}; path=/; secure; SameSite=Strict`;
- 
+
   return { Authorization: `Bearer ${token}` };
 };
- 
- 
+
   // ✅ GENERATE NEW SESSION ID FOR RESET
   const generateSessionId = () => {
     return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   };
- 
-  // Auto-refresh data every 5 seconds
-  useEffect(() => {
-    const refreshData = async () => {
-      if (isMigrating) return; // Don't refresh during migration
- 
-      try {
-        setIsLoading(true);
-        const headers = await getAuthHeader();
- 
-        // Refresh databases
-        const dbRes = await axios.get(`${API_BASE}/databases`, { headers });
-        if (Array.isArray(dbRes.data)) {
-          setDatabases(dbRes.data);
-          if (!selectedDatabase && dbRes.data.length) {
-            setSelectedDatabase(dbRes.data[0]);
-          }
+
+  // ✅ SMART REFRESH FUNCTION
+  const refreshAllData = async () => {
+    if (isMigrating) return;
+
+    try {
+      setIsLoading(true);
+      const headers = await getAuthHeader();
+
+      // Refresh databases
+      const dbRes = await axios.get(`${API_BASE}/databases`, { headers });
+      if (Array.isArray(dbRes.data)) {
+        setDatabases(dbRes.data);
+        if (!selectedDatabase && dbRes.data.length) {
+          setSelectedDatabase(dbRes.data[0]);
         }
- 
-        // Refresh buckets
-        const bucketRes = await axios.get(`${API_BASE}/buckets`, { headers });
-        const bucketList = bucketRes.data?.buckets || [];
-        setBuckets(bucketList);
-        if (!selectedBucket && bucketList.length) {
-          setSelectedBucket(bucketList[0]);
-        }
- 
-        setLastRefresh(new Date());
-      } catch (e) {
-  console.error('Auto-refresh error:', e);
-  if (e.response?.status === 401) {
-    localStorage.removeItem('jwtToken');
-    window.location.href = '/';  // redirect to login
-  }
-}
-finally {
-        setIsLoading(false);
       }
-    };
- 
-    // Initial load
-    refreshData();
- 
-    // Set up interval for auto-refresh
-    const interval = setInterval(refreshData, 8000);
-    return () => clearInterval(interval);
-  }, [isMigrating, selectedDatabase, selectedBucket]);
- 
-  // Refresh collections when database changes or on auto-refresh
+
+      // Refresh buckets
+      const bucketRes = await axios.get(`${API_BASE}/buckets`, { headers });
+      const bucketList = bucketRes.data?.buckets || [];
+      setBuckets(bucketList);
+      if (!selectedBucket && bucketList.length) {
+        setSelectedBucket(bucketList[0]);
+      }
+
+      setLastRefresh(new Date());
+    } catch (e) {
+      console.error('Refresh error:', e);
+      if (e.response?.status === 401) {
+        localStorage.removeItem('jwtToken');
+        window.location.href = '/';
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ✅ INITIAL LOAD ONLY
+  useEffect(() => {
+    refreshAllData();
+  }, []); // Empty dependency array - load once on component mount
+
+  // ✅ REFRESH COLLECTIONS WHEN DATABASE CHANGES
   useEffect(() => {
     const fetchCollections = async () => {
       if (!selectedDatabase) return;
@@ -721,15 +737,11 @@ finally {
         console.error('Failed to refresh collections:', e);
       }
     };
- 
+
     fetchCollections();
-   
-    // Set up interval for auto-refresh of collections
-    const interval = setInterval(fetchCollections, 5000);
-    return () => clearInterval(interval);
-  }, [selectedDatabase, lastRefresh]);
- 
-  // Refresh scopes and collections when bucket changes or on auto-refresh
+  }, [selectedDatabase]);
+
+  // ✅ REFRESH SCOPES AND COLLECTIONS WHEN BUCKET/SCOPE CHANGES
   useEffect(() => {
     const fetchBucketData = async () => {
       if (!selectedBucket) return;
@@ -764,27 +776,86 @@ finally {
         console.error('Failed to refresh bucket data:', e);
       }
     };
- 
+
     fetchBucketData();
-   
-    // Set up interval for auto-refresh of scopes and collections
-    const interval = setInterval(fetchBucketData, 5000);
-    return () => clearInterval(interval);
-  }, [selectedBucket, selectedScope, lastRefresh]);
- 
+  }, [selectedBucket, selectedScope]);
+
+  // ✅ AUTO-REFRESH AFTER MIGRATION COMPLETES (when new resources are created)
+  useEffect(() => {
+    if (migrationCompleted) {
+      console.log('🔄 Auto-refreshing data after migration completion');
+      refreshAllData();
+      
+      // Also refresh collections for current selections
+      if (selectedDatabase) {
+        const refreshCollections = async () => {
+          try {
+            const headers = await getAuthHeader();
+            const res = await axios.get(
+              `${API_BASE}/databases/${encodeURIComponent(selectedDatabase)}/collections`,
+              { headers }
+            );
+            if (Array.isArray(res.data)) {
+              setCollections(prependAll(res.data));
+            }
+          } catch (e) {
+            console.error('Failed to refresh collections after migration:', e);
+          }
+        };
+        refreshCollections();
+      }
+
+      if (selectedBucket) {
+        const refreshBucketData = async () => {
+          try {
+            const headers = await getAuthHeader();
+            const res = await axios.get(`${API_BASE}/couchbase-collections`, {
+              headers,
+              params: { bucketName: selectedBucket },
+            });
+           
+            if (res.data && typeof res.data === 'object') {
+              const mapping = res.data;
+              const scopeList = Object.keys(mapping);
+              setScopes(scopeList);
+             
+              const activeScope = selectedScope || (scopeList.length ? scopeList[0] : '');
+              if (activeScope) {
+                setCouchCollections(prependAll(mapping[activeScope] || []));
+              }
+            }
+          } catch (e) {
+            console.error('Failed to refresh bucket data after migration:', e);
+          }
+        };
+        refreshBucketData();
+      }
+
+      setMigrationCompleted(false);
+    }
+  }, [migrationCompleted]);
+
+  // ✅ AUTO-REFRESH WHEN FUNCTION MIGRATION OPENS/CLOSES (user might have created functions)
+  useEffect(() => {
+    if (showFunctionMigration) {
+      console.log('🔄 Refreshing data when function migration opens');
+      refreshAllData();
+    }
+  }, [showFunctionMigration]);
+
   // Filter collections based on search term
   const filteredMongoCollections = useMemo(() => {
     return collections.filter(collection =>
       collection.toLowerCase().includes(mongoSearchTerm.toLowerCase())
     );
   }, [collections, mongoSearchTerm]);
- 
+
   const filteredCouchCollections = useMemo(() => {
     return couchCollections.filter(collection =>
       collection.toLowerCase().includes(couchSearchTerm.toLowerCase())
     );
   }, [couchCollections, couchSearchTerm]);
- 
+
   // Toggle MongoDB collection selection - UPDATED with proper "All" behavior
   const toggleMongoCollection = (col) => {
     if (col === 'All') {
@@ -821,7 +892,7 @@ finally {
       });
     }
   };
- 
+
   // Toggle Couchbase collection selection - UPDATED with proper "All" behavior
   const toggleCouchCollection = (col) => {
     if (col === 'All') {
@@ -858,7 +929,7 @@ finally {
       });
     }
   };
- 
+
   // Get effective collections to migrate (excluding 'All' if selected)
   const effectiveMongoCollections = useMemo(() => {
     if (selectedMongoCollections.includes('All')) {
@@ -866,14 +937,14 @@ finally {
     }
     return selectedMongoCollections;
   }, [selectedMongoCollections, collections]);
- 
+
   const effectiveCouchCollections = useMemo(() => {
     if (selectedCouchCollections.includes('All')) {
       return couchCollections.filter((c) => c !== 'All');
     }
     return selectedCouchCollections;
   }, [selectedCouchCollections, couchCollections]);
- 
+
   // ✅ RESET FUNCTION FOR FRESH MIGRATION
   const resetMigration = () => {
     console.log('🔄 RESETTING MIGRATION - Starting fresh session');
@@ -889,7 +960,7 @@ finally {
    
     console.log('✅ READY FOR FRESH MIGRATION - New Session ID:', newSessionId);
   };
- 
+
   // Handle migration process - UPDATED WITH RESET LOGIC
   const handleMigrate = async () => {
     setError(null);
@@ -915,21 +986,21 @@ finally {
       setError('Please select at least one Couchbase collection');
       return;
     }
- 
+
     // ✅ RESET BEFORE STARTING NEW MIGRATION
     resetMigration();
    
     setIsMigrating(true);
    
     const tokenHeader = await getAuthHeader();
- 
+
     try {
       // Process each combination of source and target collections
       for (const mongoCol of effectiveMongoCollections) {
         for (const couchCol of effectiveCouchCollections) {
           // Add "in progress" log
           setMigrationLogs(prev => [...prev, `${mongoCol} → ${couchCol} migration in progress... ⏳`]);
- 
+
           const payload = {
             mongoDatabase: selectedDatabase,
             mongoCollection: mongoCol,
@@ -938,7 +1009,7 @@ finally {
             collectionName: couchCol,
             sessionId: migrationSessionId, // ✅ Send session ID to backend for proper tracking
           };
- 
+
           try {
             await axios.post(`${API_BASE}/transfer`, payload, {
               headers: {
@@ -946,17 +1017,17 @@ finally {
                 'Content-Type': 'application/json',
               },
             });
- 
+
             // Replace "in progress..." with "done ✅"
             setMigrationLogs(prev => {
               const updated = [...prev];
               updated[updated.length - 1] = `${mongoCol} → ${couchCol} migration done ✅`;
               return updated;
             });
- 
+
           } catch (e) {
             console.error(`Failed to migrate: ${mongoCol} → ${couchCol}`, e);
- 
+
             // Replace last one with failed ❌
             setMigrationLogs(prev => {
               const updated = [...prev];
@@ -968,22 +1039,23 @@ finally {
       }
     } finally {
       setIsMigrating(false);
-      setMigrationCompleted(true);
+      setMigrationCompleted(true); // This will trigger auto-refresh
     }
   };
- 
+
   // Toggle function migration view
   const toggleFunctionMigration = () => {
     setShowFunctionMigration(!showFunctionMigration);
   };
- 
+
   return (
     <div className="migration-container">
       <div className="migration-header">
         <div className="refresh-info">
+          {/* Removed Refresh Button - Auto-refresh happens smartly */}
         </div>
       </div>
- 
+
       <div className="migration-content">
         <div className="database-panels">
           {/* MongoDB Source Panel */}
@@ -1004,7 +1076,7 @@ finally {
                 ))}
               </select>
             </div>
- 
+
             <div className="form-group">
               <label>Collections</label>
               <div className="search-box">
@@ -1038,7 +1110,7 @@ finally {
               </div>
             </div>
           </div>
- 
+
           {/* Couchbase Target Panel */}
           <div className="database-panel couchbase-panel">
             <div className="panel-header">
@@ -1057,7 +1129,7 @@ finally {
                 ))}
               </select>
             </div>
- 
+
             <div className="form-group">
               <label>Scope</label>
               <select
@@ -1070,7 +1142,7 @@ finally {
                 ))}
               </select>
             </div>
- 
+
             <div className="form-group">
               <label>Collections</label>
               <div className="search-box">
@@ -1105,7 +1177,7 @@ finally {
             </div>
           </div>
         </div>
- 
+
         {/* Migration Controls */}
         <div className="migration-controls">
           {error && <div className="error-message">{error}</div>}
@@ -1124,7 +1196,7 @@ finally {
                 </>
               ) : 'Start Migration'}
             </button>
- 
+
             {/* Migrate Functions Button - Always visible */}
             <button
               className="function-button"
@@ -1134,7 +1206,7 @@ finally {
               {showFunctionMigration ? 'Hide Functions' : 'Migrate Functions'}
             </button>
           </div>
- 
+
           {/* ADD MIGRATION PROGRESS LOGS */}
           {migrationStarted && (
             <div className="migration-log">
@@ -1146,7 +1218,7 @@ finally {
               </ul>
             </div>
           )}
- 
+
           {/* Migration Progress - Existing WebSocket component */}
           {migrationStarted && (
             <Migrationwebsocket
@@ -1167,7 +1239,7 @@ finally {
             />
           )}
         </div>
- 
+
         {/* Function Migration Section */}
         {showFunctionMigration && (
           <div className="function-migration-section">
@@ -1182,7 +1254,3 @@ finally {
     </div>
   );
 }
- 
- 
-
-
